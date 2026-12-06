@@ -78,9 +78,9 @@ onMounted(async () => {
           <button v-else type="button" class="venly-btn-secondary" @click="goToSeats">Consultar asientos</button>
         </div>
 
-        <!-- <div v-if="isStaff" class="mt-auto pt-8">
+        <div v-if="isStaff" class="mt-auto pt-8">
           <RouterLink :to="{ name: 'pelicula-editar', params: { id: movie.id } }" class="venly-btn-primary">✏️ Editar película</RouterLink>
-        </div> -->
+        </div>
       </div>
     </article>
   </section>

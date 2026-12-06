@@ -100,7 +100,7 @@ onMounted(async () => {
         </div>
 
         <div class="mt-8 flex flex-wrap gap-3">
-          <!-- <button type="button" class="venly-btn-primary" @click="printReceipt">🖨️ Imprimir</button> -->
+          <button type="button" class="venly-btn-primary" @click="printReceipt">🖨️ Imprimir</button>
           <RouterLink :to="{ name: 'reservas' }" class="venly-btn-secondary">Volver</RouterLink>
         </div>
       </div>
