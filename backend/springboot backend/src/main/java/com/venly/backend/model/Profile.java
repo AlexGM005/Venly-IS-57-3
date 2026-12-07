@@ -2,6 +2,10 @@ package com.venly.backend.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+/**
+ * Entidad de perfil de usuario que se persiste en el archivo JSON del proyecto.
+ * Conserva los datos personales, el rol asignado y la contraseña ya cifrada.
+ */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class Profile {
 
@@ -10,6 +14,7 @@ public class Profile {
     private String cedula;
     private String correo;
     private String telefono;
+    /** Contraseña almacenada como hash; nunca se expone en las respuestas. */
     private String passwordHash;
     private Role rol;
 

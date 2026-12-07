@@ -16,6 +16,7 @@ import type { CreateReservationPayload, Reservation, SeatMap } from '@/types/res
 const API_BASE_URL = '/api';
 const SESSION_HEADER = 'X-Perfil-Id';
 
+/** Error HTTP tipado: conserva el código de estado y el cuerpo de error devuelto por el backend. */
 export class HttpError extends Error {
   status: number;
   payload?: ApiErrorResponse;
@@ -36,6 +37,7 @@ export function onSessionRejected(handler: UnauthorizedHandler) {
   unauthorizedHandler = handler;
 }
 
+/** Opciones del cliente HTTP: método, cuerpo y si se envía la cabecera de sesión. */
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
@@ -43,6 +45,10 @@ interface RequestOptions {
   withSession?: boolean;
 }
 
+/**
+ * Cliente HTTP base: arma las cabeceras (incluida X-Perfil-Id), ejecuta el fetch,
+ * convierte los fallos en HttpError y avisa del 401 para cerrar la sesión.
+ */
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, withSession = true } = options;
 
@@ -102,11 +108,13 @@ export function parseApiError(error: unknown, fallback: string): { message: stri
 // AUTH
 // ─────────────────────────────────────────────
 
+/** Crea el perfil y su contraseña en el backend; no envía cabecera de sesión. */
 export function register(payload: RegisterPayload): Promise<Profile> {
   console.log('\n[VENLY TRACE - FRONTEND] 🔵 Acción: Registro de perfil y asignación de contraseña\nDe: venlyService.ts -> Hacia: AuthController.java');
   return request<Profile>('/auth/register', { method: 'POST', body: payload, withSession: false });
 }
 
+/** Valida correo y contraseña contra el backend y devuelve el perfil autenticado. */
 export function login(payload: LoginPayload): Promise<Profile> {
   console.log('\n[VENLY TRACE - FRONTEND] 🔵 Acción: Solicitud de inicio de sesión\nDe: venlyService.ts -> Hacia: AuthController.java');
   return request<Profile>('/auth/login', { method: 'POST', body: payload, withSession: false });
@@ -116,21 +124,25 @@ export function login(payload: LoginPayload): Promise<Profile> {
 // PERFILES
 // ─────────────────────────────────────────────
 
+/** Recupera el perfil de la sesión activa usando la cabecera X-Perfil-Id. */
 export function getMyProfile(): Promise<Profile> {
   console.log('\n[VENLY TRACE - FRONTEND] 🔵 Acción: Consulta de perfil propio\nDe: venlyService.ts -> Hacia: ProfileController.java');
   return request<Profile>('/perfiles/me');
 }
 
+/** Guarda los cambios del perfil propio (nombre, correo y teléfono). */
 export function updateMyProfile(payload: UpdateProfilePayload): Promise<Profile> {
   console.log('\n[VENLY TRACE - FRONTEND] 🔵 Acción: Actualización de perfil propio\nDe: venlyService.ts -> Hacia: ProfileController.java');
   return request<Profile>('/perfiles/me', { method: 'PUT', body: payload });
 }
 
+/** Lista todos los perfiles; el backend solo lo permite al staff. */
 export function getAllProfiles(): Promise<Profile[]> {
   console.log('\n[VENLY TRACE - FRONTEND] 🔵 Acción: Listado de perfiles (solo Staff)\nDe: venlyService.ts -> Hacia: ProfileController.java');
   return request<Profile[]>('/perfiles');
 }
 
+/** Obtiene un perfil por id; el backend decide qué campos ve un cliente. */
 export function getProfileById(id: number): Promise<Profile> {
   console.log('\n[VENLY TRACE - FRONTEND] 🔵 Acción: Detalle de perfil por id (Cliente vs Staff)\nDe: venlyService.ts -> Hacia: ProfileController.java');
   return request<Profile>(`/perfiles/${id}`);
@@ -140,29 +152,35 @@ export function getProfileById(id: number): Promise<Profile> {
 // PELÍCULAS
 // ─────────────────────────────────────────────
 
+/** Límite y tipos aceptados para la imagen de una película (se validan antes de enviarla). */
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png'] as const;
 
+/** Devuelve la cartelera completa de películas. */
 export function getMovies(): Promise<Movie[]> {
   console.log('\n[VENLY TRACE - FRONTEND] 🔵 Acción: Consulta de cartelera\nDe: venlyService.ts -> Hacia: MovieController.java');
   return request<Movie[]>('/peliculas');
 }
 
+/** Devuelve el detalle de una película concreta. */
 export function getMovie(id: number): Promise<Movie> {
   console.log('\n[VENLY TRACE - FRONTEND] 🔵 Acción: Consulta de película por id\nDe: venlyService.ts -> Hacia: MovieController.java');
   return request<Movie>(`/peliculas/${id}`);
 }
 
+/** Crea una película, con su imagen opcional codificada en base64. */
 export function createMovie(payload: MoviePayload): Promise<Movie> {
   console.log('\n[VENLY TRACE - FRONTEND] 🔵 Acción: Creación de película (Gerente/Jefe)\nDe: venlyService.ts -> Hacia: MovieController.java');
   return request<Movie>('/peliculas', { method: 'POST', body: payload });
 }
 
+/** Actualiza una película existente, incluida la decisión de quitar su imagen. */
 export function updateMovie(id: number, payload: MoviePayload): Promise<Movie> {
   console.log('\n[VENLY TRACE - FRONTEND] 🔵 Acción: Edición de película (Gerente/Jefe)\nDe: venlyService.ts -> Hacia: MovieController.java');
   return request<Movie>(`/peliculas/${id}`, { method: 'PUT', body: payload });
 }
 
+/** Lista las salas disponibles para asignar a una película. */
 export function getRooms(): Promise<Room[]> {
   console.log('\n[VENLY TRACE - FRONTEND] 🔵 Acción: Consulta de salas disponibles\nDe: venlyService.ts -> Hacia: MovieController.java');
   return request<Room[]>('/peliculas/salas');
@@ -177,6 +195,7 @@ export function movieImageSrc(movie: Pick<Movie, 'imagenBase64' | 'imagenTipo'>)
 // ASIENTOS
 // ─────────────────────────────────────────────
 
+/** Mapa de asientos de la función: ocupación, dimensiones, límite de compra y precio unitario. */
 export function getSeatMap(peliculaId: number): Promise<SeatMap> {
   console.log('\n[VENLY TRACE - FRONTEND] 🔵 Acción: Consulta de mapa de asientos (GET)\nDe: venlyService.ts -> Hacia: SeatController.java');
   return request<SeatMap>(`/funciones/${peliculaId}/asientos`);
@@ -186,16 +205,19 @@ export function getSeatMap(peliculaId: number): Promise<SeatMap> {
 // RESERVAS
 // ─────────────────────────────────────────────
 
+/** Registra la reserva con los asientos elegidos y los datos de pago simulados. */
 export function createReservation(payload: CreateReservationPayload): Promise<Reservation> {
   console.log('\n[VENLY TRACE - FRONTEND] 🔵 Acción: Registro de reserva (POST)\nDe: venlyService.ts -> Hacia: ReservationController.java');
   return request<Reservation>('/reservas', { method: 'POST', body: payload });
 }
 
+/** Recupera una reserva por id para mostrar su comprobante. */
 export function getReservation(id: number): Promise<Reservation> {
   console.log('\n[VENLY TRACE - FRONTEND] 🔵 Acción: Consulta de reserva por id (GET)\nDe: venlyService.ts -> Hacia: ReservationController.java');
   return request<Reservation>(`/reservas/${id}`);
 }
 
+/** Lista las reservas visibles para el perfil en sesión. */
 export function listReservations(): Promise<Reservation[]> {
   console.log('\n[VENLY TRACE - FRONTEND] 🔵 Acción: Consulta de reservas (GET)\nDe: venlyService.ts -> Hacia: ReservationController.java');
   return request<Reservation[]>('/reservas');

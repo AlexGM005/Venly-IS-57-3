@@ -4,6 +4,7 @@ import type { Profile, Role } from '@/types/profile';
 const STORAGE_KEY = 'venly.session';
 const ROLES: Role[] = ['CLIENTE', 'GERENTE', 'JEFE'];
 
+/** Lee el perfil guardado en localStorage y lo descarta si no tiene una forma válida. */
 function readStoredProfile(): Profile | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -24,6 +25,10 @@ export function getSessionProfileId(): number | null {
   return currentUser.value?.id ?? null;
 }
 
+/**
+ * Sesión simulada compartida por toda la app: expone el perfil activo, los
+ * indicadores de sesión y rol, y las acciones para guardar o cerrar la sesión.
+ */
 export function useSession() {
   const isLoggedIn = computed(() => currentUser.value !== null);
   const isStaff = computed(() => currentUser.value?.rol === 'GERENTE' || currentUser.value?.rol === 'JEFE');
@@ -35,6 +40,7 @@ export function useSession() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
   }
 
+  /** Cierra la sesión: limpia el estado en memoria y la entrada de localStorage. */
   function logout() {
     console.log("\n[VENLY TRACE - FRONTEND] 🔴 Acción: Limpieza de sesión local (localStorage)\nDe: useSession.ts -> Hacia: localStorage\nEstado: 200 (Éxito - Sesión cerrada correctamente)");
     currentUser.value = null;

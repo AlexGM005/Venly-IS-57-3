@@ -2,6 +2,10 @@ package com.venly.backend.dto;
 
 import com.venly.backend.model.Role;
 
+/**
+ * DTO de salida con los datos públicos de un perfil.
+ * Omite la contraseña para no exponer credenciales en las respuestas.
+ */
 public class ProfileResponse {
 
     private Long id;

@@ -6,6 +6,9 @@ import com.venly.backend.repository.ProfileRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
+/**
+ * Resuelve la sesión simulada (cabecera X-Perfil-Id) y aplica las reglas de rol.
+ */
 /** Resolves the simulated session (X-Perfil-Id) into a profile and enforces role rules. */
 @Component
 class RequesterResolver {
@@ -16,6 +19,7 @@ class RequesterResolver {
         this.profileRepository = profileRepository;
     }
 
+    // Devuelve el perfil de la sesión; lanza 401 si falta el id o el perfil no existe.
     Profile require(Long requesterId) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Resolución de sesión (X-Perfil-Id)\nDe: RequesterResolver.java -> Hacia: JsonProfileRepository.java");
         if (requesterId == null) {
@@ -30,6 +34,7 @@ class RequesterResolver {
                 });
     }
 
+    // Exige que la sesión corresponda a un gerente o jefe; si no, lanza 403 con el mensaje recibido.
     Profile requireStaff(Long requesterId, String forbiddenMessage) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Verificación de rol Staff (Gerente/Jefe)\nDe: RequesterResolver.java -> Hacia: Role.java");
         Profile requester = require(requesterId);

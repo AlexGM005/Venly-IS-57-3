@@ -7,7 +7,11 @@ import java.util.Objects;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
 
-/** Movie persistence backed by the "Peliculas" collection of the JSON data store. */
+/**
+ * Implementación de MovieRepository sobre la colección "Peliculas" del archivo JSON local.
+ * Usa JsonDataStore y Jackson para leer y escribir la colección dentro de data/Base.json.
+ */
+
 @Repository
 public class JsonMovieRepository implements MovieRepository {
 
@@ -17,22 +21,26 @@ public class JsonMovieRepository implements MovieRepository {
 
     private final JsonDataStore dataStore;
 
+    // Inyecta el almacén JSON compartido por todos los repositorios.
     public JsonMovieRepository(JsonDataStore dataStore) {
         this.dataStore = dataStore;
     }
 
+    // Inserta la película en el JSON con el siguiente id incremental disponible.
     @Override
     public Movie save(Movie movie) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Inserción de nueva película\nDe: JsonMovieRepository.java -> Hacia: data/Base.json");
         return dataStore.insert(COLLECTION_KEY, MOVIE_LIST_TYPE, movie, Movie::getId, Movie::setId);
     }
 
+    // Sustituye en el JSON la película con el mismo id; falla si no existe.
     @Override
     public Movie update(Movie movie) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Actualización de película existente\nDe: JsonMovieRepository.java -> Hacia: data/Base.json");
         return dataStore.replace(COLLECTION_KEY, MOVIE_LIST_TYPE, movie, Movie::getId);
     }
 
+    // Lee la colección del JSON y filtra por id; vacío si el id es nulo o no existe.
     @Override
     public Optional<Movie> findById(Long id) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Consulta de película por id\nDe: JsonMovieRepository.java -> Hacia: data/Base.json");
@@ -42,6 +50,7 @@ public class JsonMovieRepository implements MovieRepository {
         return findAll().stream().filter(m -> Objects.equals(m.getId(), id)).findFirst();
     }
 
+    // Carga desde el JSON la colección completa de películas.
     @Override
     public List<Movie> findAll() {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Listado completo de películas\nDe: JsonMovieRepository.java -> Hacia: data/Base.json");

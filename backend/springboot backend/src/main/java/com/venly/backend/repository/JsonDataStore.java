@@ -21,8 +21,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * Generic, thread-safe access to the JSON data file.
- * Each repository reads/writes only its own top-level collection; other collections are preserved untouched.
+ * Almacén central de persistencia sobre el archivo JSON local (por defecto data/Base.json).
+ * Expone lectura y escritura seguras entre hilos de colecciones independientes mediante un lock.
+ */
+/**
+ *Usa funciones genéricas para guardar cualquier dato.
  */
 @Component
 public class JsonDataStore {
@@ -31,6 +34,7 @@ public class JsonDataStore {
     private final Path dataFilePath;
     private final ReentrantLock lock = new ReentrantLock();
 
+    // Prepara el ObjectMapper con salida indentada y resuelve la ruta absoluta del archivo de datos.
     public JsonDataStore(
             ObjectMapper objectMapper,
             @Value("${venly.data.file:data/Base.json}") String dataFile
@@ -39,6 +43,7 @@ public class JsonDataStore {
         this.dataFilePath = Path.of(dataFile).toAbsolutePath().normalize();
     }
 
+    // Crea el directorio y el archivo si faltan; si el JSON está corrupto, lo respalda y lo reinicia.
     @PostConstruct
     void initialize() {
         lock.lock();
@@ -66,7 +71,7 @@ public class JsonDataStore {
         }
     }
 
-    /** Returns a mutable copy of the collection stored under {@code key} (empty list if absent). */
+    // Devuelve una copia mutable de la colección indicada leyendo el JSON (lista vacía si no existe).
     public <T> List<T> getCollection(String key, TypeReference<List<T>> type) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Lectura de la colección '" + key + "'\nDe: JsonDataStore.java -> Hacia: data/Base.json");
         lock.lock();
@@ -79,7 +84,8 @@ public class JsonDataStore {
         }
     }
 
-    /** Replaces the collection stored under {@code key}, preserving the rest of the file. */
+    // Reemplaza la colección indicada en el JSON conservando las demás colecciones del archivo.
+
     public <T> void saveCollection(String key, List<T> data) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Escritura de la colección '" + key + "'\nDe: JsonDataStore.java -> Hacia: data/Base.json");
         lock.lock();
@@ -94,10 +100,7 @@ public class JsonDataStore {
         }
     }
 
-    /**
-     * Atomic read-modify-write over a single collection: the lock is held for the whole operation,
-     * so concurrent callers cannot interleave (e.g. when generating IDs).
-     */
+    // Ejecuta una lectura-modificación-escritura atómica sobre una colección, reteniendo el lock.
     public <T, R> R updateCollection(String key, TypeReference<List<T>> type, Function<List<T>, R> operation) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Actualización atómica de la colección '" + key + "'\nDe: JsonDataStore.java -> Hacia: data/Base.json");
         lock.lock();
@@ -115,7 +118,7 @@ public class JsonDataStore {
         }
     }
 
-    /** Appends {@code item} to the collection, assigning the next incremental id atomically. */
+    // Añade el elemento a la colección asignándole el siguiente id incremental de forma atómica.
     public <T> T insert(String key, TypeReference<List<T>> type, T item,
                         Function<T, Long> idGetter, BiConsumer<T, Long> idSetter) {
         return updateCollection(key, type, items -> {
@@ -130,7 +133,8 @@ public class JsonDataStore {
         });
     }
 
-    /** Replaces the element with the same id; throws if it does not exist. */
+    // Sustituye en el JSON el elemento con el mismo id; lanza excepción si no existe.
+
     public <T> T replace(String key, TypeReference<List<T>> type, T item, Function<T, Long> idGetter) {
         Long id = idGetter.apply(item);
         return updateCollection(key, type, items -> {

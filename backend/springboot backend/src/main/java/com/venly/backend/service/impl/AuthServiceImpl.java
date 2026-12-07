@@ -14,6 +14,9 @@ import com.venly.backend.service.AuthService;
 import org.springframework.stereotype.Service;
 
 @Service
+/**
+ * Implementación de autenticación: registra perfiles con contraseña cifrada y valida el login.
+ */
 public class AuthServiceImpl implements AuthService {
 
     private static final String INVALID_CREDENTIALS = "Correo o contraseña incorrectos";
@@ -30,6 +33,7 @@ public class AuthServiceImpl implements AuthService {
         this.organizationKeyProvider = organizationKeyProvider;
     }
 
+    // Normaliza los datos, exige clave de organización para roles staff y guarda el perfil.
     @Override
     public ProfileResponse register(CreateProfileRequest request) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Creación de perfil y asignación de contraseña\nDe: AuthServiceImpl.java -> Hacia: JsonProfileRepository.java");
@@ -53,6 +57,7 @@ public class AuthServiceImpl implements AuthService {
         return ProfileMapper.toResponse(profileRepository.save(profile));
     }
 
+    // Busca el perfil por correo y compara la contraseña con BCrypt; falla con 401.
     @Override
     public ProfileResponse login(LoginRequest request) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Verificación de Hash BCrypt\nDe: AuthServiceImpl.java -> Hacia: JsonProfileRepository.java");

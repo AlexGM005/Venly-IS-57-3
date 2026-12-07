@@ -6,6 +6,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+/**
+ * DTO de entrada para registrar un perfil nuevo.
+ * Valida nombre, cédula, correo, teléfono y contraseña antes de crear el usuario.
+ */
 public class CreateProfileRequest {
 
     @NotBlank(message = "El nombre es obligatorio")
@@ -30,8 +34,10 @@ public class CreateProfileRequest {
     @Pattern(regexp = ValidationPatterns.CONTRASENA, message = "La contraseña debe contener letras y números")
     private String contrasena;
 
+    /** Rol solicitado al registrarse; determina los permisos del perfil. */
     private Role rol;
 
+    /** Clave de la organización exigida para registrarse como personal (GERENTE o JEFE). */
     private String claveOrganizacion;
 
     public String getNombre() {

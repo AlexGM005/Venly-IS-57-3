@@ -4,6 +4,10 @@ import { ref } from 'vue';
 const peliculaId = ref<number | null>(null);
 const asientos = ref<string[]>([]);
 
+/**
+ * Selección de asientos en memoria: la escribe la vista de asientos y la lee
+ * la vista de pago para construir la reserva.
+ */
 export function useBooking() {
   /** Stores the seats chosen in the seat map so the payment view can send them. */
   function setSelection(id: number, seats: string[]) {

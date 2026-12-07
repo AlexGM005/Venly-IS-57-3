@@ -2,6 +2,10 @@ package com.venly.backend.dto;
 
 import java.util.List;
 
+/**
+ * DTO de salida con el mapa de asientos de una función.
+ * Aporta dimensiones, precio unitario y el límite de asientos por compra.
+ */
 public class SeatMapResponse {
 
     private Long peliculaId;

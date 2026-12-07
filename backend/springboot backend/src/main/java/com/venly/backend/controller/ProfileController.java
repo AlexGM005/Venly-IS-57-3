@@ -14,6 +14,10 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Controlador REST de perfiles: consulta y edición del perfil propio y consulta de perfiles para el Staff.
+ * El perfil solicitante llega en la cabecera X-Perfil-Id y la lógica vive en ProfileService.
+ */
 @RestController
 @RequestMapping("/api/perfiles")
 public class ProfileController {
@@ -26,25 +30,29 @@ public class ProfileController {
         this.profileService = profileService;
     }
 
+    /** GET /api/perfiles/me: devuelve el perfil del solicitante identificado por la cabecera de sesión. */
     @GetMapping("/me")
     public ResponseEntity<ProfileResponse> getMe(@RequestHeader(SESSION_HEADER) Long requesterId) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Petición GET /api/perfiles/me\nDe: ProfileController.java -> Hacia: ProfileServiceImpl.java");
         return ResponseEntity.ok(profileService.getMe(requesterId));
     }
 
-    @PutMapping("/me")
+    /** PUT /api/perfiles/me: valida y aplica los cambios al perfil propio, devolviendo el perfil actualizado. */
+    @PutMapping("/me") // Peticion PUT en controladores
     public ResponseEntity<ProfileResponse> updateMe(@RequestHeader(SESSION_HEADER) Long requesterId,
                                                     @Valid @RequestBody UpdateProfileRequest request) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Petición PUT /api/perfiles/me\nDe: ProfileController.java -> Hacia: ProfileServiceImpl.java");
         return ResponseEntity.ok(profileService.updateMe(requesterId, request));
     }
 
+    /** GET /api/perfiles: lista todos los perfiles; el servicio rechaza la petición si no es Staff. */
     @GetMapping
     public ResponseEntity<List<ProfileResponse>> getAll(@RequestHeader(SESSION_HEADER) Long requesterId) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Petición GET /api/perfiles (solo Staff)\nDe: ProfileController.java -> Hacia: ProfileServiceImpl.java");
         return ResponseEntity.ok(profileService.getAll(requesterId));
     }
 
+    /** GET /api/perfiles/{id}: devuelve un perfil concreto aplicando las reglas de visibilidad Cliente/Staff. */
     @GetMapping("/{id}")
     public ResponseEntity<ProfileResponse> getById(@PathVariable Long id,
                                                    @RequestHeader(SESSION_HEADER) Long requesterId) {

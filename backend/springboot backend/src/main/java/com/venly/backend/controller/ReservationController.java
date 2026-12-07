@@ -15,6 +15,10 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Controlador REST de reservas: creación por parte del Cliente y consulta de reservas propias o globales.
+ * Recibe el perfil solicitante por la cabecera de sesión y delega en ReservationService.
+ */
 @RestController
 @RequestMapping("/api/reservas")
 public class ReservationController {
@@ -27,6 +31,7 @@ public class ReservationController {
         this.reservationService = reservationService;
     }
 
+    /** POST /api/reservas: registra la reserva del Cliente y responde 201 con la reserva creada. */
     @PostMapping
     public ResponseEntity<ReservationResponse> create(@RequestHeader(SESSION_HEADER) Long requesterId,
                                                       @Valid @RequestBody CreateReservationRequest request) {
@@ -34,12 +39,14 @@ public class ReservationController {
         return ResponseEntity.status(HttpStatus.CREATED).body(reservationService.create(requesterId, request));
     }
 
+    /** GET /api/reservas: devuelve las reservas del Cliente o todas si el solicitante es Staff. */
     @GetMapping
     public ResponseEntity<List<ReservationResponse>> findAll(@RequestHeader(SESSION_HEADER) Long requesterId) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Petición GET /api/reservas (Cliente vs Staff)\nDe: ReservationController.java -> Hacia: ReservationServiceImpl.java");
         return ResponseEntity.ok(reservationService.findAll(requesterId));
     }
 
+    /** GET /api/reservas/{id}: devuelve una reserva si el solicitante tiene permiso sobre ella. */
     @GetMapping("/{id}")
     public ResponseEntity<ReservationResponse> findById(@RequestHeader(SESSION_HEADER) Long requesterId,
                                                         @PathVariable Long id) {

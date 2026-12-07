@@ -9,6 +9,10 @@ import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Repository;
 
+/**
+ * Implementación de ProfileRepository sobre la colección "Perfiles" del archivo JSON local.
+ * Usa JsonDataStore y Jackson para leer y escribir la colección dentro de data/Base.json.
+ */
 /** Profile persistence backed by the "Perfiles" collection of the JSON data store. */
 @Repository
 public class JsonProfileRepository implements ProfileRepository {
@@ -19,6 +23,7 @@ public class JsonProfileRepository implements ProfileRepository {
 
     private final JsonDataStore dataStore;
 
+    // Inyecta el almacén JSON compartido por todos los repositorios.
     public JsonProfileRepository(JsonDataStore dataStore) {
         this.dataStore = dataStore;
     }
@@ -90,6 +95,7 @@ public class JsonProfileRepository implements ProfileRepository {
         });
     }
 
+    // Lee la colección del JSON y filtra por id; vacío si el id es nulo o no existe.
     @Override
     public Optional<Profile> findById(Long id) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Consulta de perfil por id\nDe: JsonProfileRepository.java -> Hacia: data/Base.json");
@@ -99,6 +105,7 @@ public class JsonProfileRepository implements ProfileRepository {
         return findAll().stream().filter(p -> Objects.equals(p.getId(), id)).findFirst();
     }
 
+    // Lee la colección y compara el correo normalizado (sin espacios y en minúsculas).
     @Override
     public Optional<Profile> findByCorreo(String correo) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Consulta de perfil por correo (credenciales)\nDe: JsonProfileRepository.java -> Hacia: data/Base.json");
@@ -106,6 +113,7 @@ public class JsonProfileRepository implements ProfileRepository {
         return findAll().stream().filter(p -> normalize(p.getCorreo()).equals(target)).findFirst();
     }
 
+    // Lee la colección y compara la cédula normalizada (sin espacios y en minúsculas).
     @Override
     public Optional<Profile> findByCedula(String cedula) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Consulta de perfil por cédula\nDe: JsonProfileRepository.java -> Hacia: data/Base.json");
@@ -113,6 +121,7 @@ public class JsonProfileRepository implements ProfileRepository {
         return findAll().stream().filter(p -> normalize(p.getCedula()).equals(target)).findFirst();
     }
 
+    // Carga desde el JSON la colección completa de perfiles.
     @Override
     public List<Profile> findAll() {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Listado completo de perfiles\nDe: JsonProfileRepository.java -> Hacia: data/Base.json");

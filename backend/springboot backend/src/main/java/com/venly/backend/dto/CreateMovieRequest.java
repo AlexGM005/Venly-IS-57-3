@@ -6,6 +6,10 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
+/**
+ * DTO de entrada para crear una función en cartelera.
+ * Valida el formato del horario, la duración y la clasificación antes de guardar.
+ */
 public class CreateMovieRequest {
 
     @NotBlank(message = "El título es obligatorio")
@@ -28,6 +32,7 @@ public class CreateMovieRequest {
     @Pattern(regexp = ValidationPatterns.CLASIFICACION, message = "La clasificación debe ser G, PG, PG-13, R o NC-17")
     private String clasificacion;
 
+    /** Imagen opcional en base64; se acepta el prefijo "data:image/...;base64,". */
     /** Optional image encoded in base64 (a "data:image/...;base64," prefix is accepted). */
     private String imagenBase64;
 
