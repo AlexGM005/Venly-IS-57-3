@@ -1,5 +1,6 @@
 ﻿<script setup lang="ts">
 import { onMounted, ref } from 'vue';
+import QRCode from 'qrcode';
 import LoadingSpinner from '@/components/LoadingSpinner.vue';
 import { parseApiError, getReservation } from '@/services/venlyService';
 import type { Reservation } from '@/types/reservation';
@@ -7,8 +8,27 @@ import type { Reservation } from '@/types/reservation';
 const props = defineProps<{ id: number }>();
 
 const reservation = ref<Reservation | null>(null);
+const qrDataUrl = ref('');
 const loading = ref(true);
 const error = ref('');
+
+async function generateQr(res: Reservation) {
+  const payload = JSON.stringify({
+    id: res.id,
+    codigo: res.codigo,
+    perfilId: res.perfilId,
+    pelicula: res.peliculaTitulo,
+    sala: res.salaNombre,
+    horario: res.horario,
+    asientos: res.asientos,
+    total: res.total,
+  });
+  qrDataUrl.value = await QRCode.toDataURL(payload, {
+    width: 180,
+    margin: 1,
+    color: { dark: '#0f172a', light: '#ffffff' },
+  });
+}
 
 function formatMoney(value: number): string {
   return `$${value.toFixed(2)}`;
@@ -29,6 +49,7 @@ onMounted(async () => {
   console.log("\n[VENLY TRACE - FRONTEND] 🔵 Acción: Consulta de reserva por id (GET)\nDe: ReservationDetailView.vue -> Hacia: reservationService.ts");
   try {
     reservation.value = await getReservation(props.id);
+    await generateQr(reservation.value);
     console.log("\n[VENLY TRACE - FRONTEND] 🟢 Acción: Comprobante de reserva cargado\nDe: ReservationDetailView.vue -> Hacia: reservationService.ts\nEstado: 200 (Éxito - Reserva obtenida correctamente)");
   } catch (e) {
     error.value = parseApiError(e, 'No se pudo cargar la reserva.').message;
@@ -41,7 +62,7 @@ onMounted(async () => {
 
 <template>
   <section class="mx-auto max-w-3xl animate-fade-up">
-    <RouterLink :to="{ name: 'reservas' }" class="mb-6 inline-flex items-center gap-1 text-sm text-venly-muted hover:text-venly-text">← Volver a las reservas</RouterLink>
+    <RouterLink :to="{ name: 'reservas' }" class="mb-6 inline-flex items-center gap-1 text-sm text-venly-muted hover:text-venly-text print:hidden">← Volver a las reservas</RouterLink>
 
     <div v-if="loading" class="venly-card flex items-center justify-center gap-3 p-12 text-venly-muted"><LoadingSpinner /> Cargando reserva...</div>
     <div v-else-if="error" class="venly-alert-error" role="alert">{{ error }}</div>
@@ -99,7 +120,17 @@ onMounted(async () => {
           </div>
         </div>
 
-        <div class="mt-8 flex flex-wrap gap-3">
+        <div class="mt-6 flex flex-col items-center rounded-xl border border-venly-border bg-white p-4 text-slate-900">
+          <img
+            v-if="qrDataUrl"
+            :src="qrDataUrl"
+            :alt="`Código QR de la reserva ${reservation.codigo}`"
+            class="h-40 w-40"
+          />
+          <p class="mt-2 font-mono text-xs font-semibold tracking-[0.25em] text-slate-800">{{ reservation.codigo }}</p>
+        </div>
+
+        <div class="mt-8 flex flex-wrap gap-3 print:hidden">
           <button type="button" class="venly-btn-primary" @click="printReceipt">🖨️ Imprimir</button>
           <RouterLink :to="{ name: 'reservas' }" class="venly-btn-secondary">Volver</RouterLink>
         </div>
