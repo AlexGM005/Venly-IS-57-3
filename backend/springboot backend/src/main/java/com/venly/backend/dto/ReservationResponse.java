@@ -2,6 +2,10 @@ package com.venly.backend.dto;
 
 import java.util.List;
 
+/**
+ * DTO de salida con el detalle de una reserva confirmada.
+ * Incluye el código de compra, los asientos y el resumen del pago.
+ */
 public class ReservationResponse {
 
     private Long id;

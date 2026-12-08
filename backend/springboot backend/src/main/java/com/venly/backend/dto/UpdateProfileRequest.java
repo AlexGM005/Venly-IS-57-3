@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+/** DTO de entrada para editar el perfil propio; solo permite nombre, correo y teléfono. */
 /** Editable fields of the own profile. Role and cédula cannot be changed. */
 public class UpdateProfileRequest {
 

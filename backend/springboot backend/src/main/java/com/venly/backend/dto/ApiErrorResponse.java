@@ -2,6 +2,10 @@ package com.venly.backend.dto;
 
 import java.util.Map;
 
+/**
+ * DTO de salida con el error devuelto por la API.
+ * Agrupa el código HTTP, el mensaje general y los errores por campo.
+ */
 public class ApiErrorResponse {
 
     private int codigo;

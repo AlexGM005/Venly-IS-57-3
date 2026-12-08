@@ -1,5 +1,9 @@
 package com.venly.backend.dto;
 
+/**
+ * DTO de salida con un asiento del mapa de sala.
+ * Indica el código del asiento y si está libre u ocupado.
+ */
 public class SeatDto {
 
     private String codigo;

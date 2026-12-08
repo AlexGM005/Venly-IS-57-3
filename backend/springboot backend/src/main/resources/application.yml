@@ -1,20 +1,29 @@
+# Configuración del backend Venly: aplicación, servidor, logs y propiedades propias del proyecto.
 spring:
   application:
+    # Nombre lógico con el que se registra la aplicación Spring Boot.
     name: venly-backend
 
 server:
   error:
+    # Incluye la excepción original en la respuesta de error (útil en desarrollo).
     include-exception: true
+    # Incluye siempre el stacktrace en la respuesta de error (útil en desarrollo).
     include-stacktrace: always
 
 logging:
   level:
+    # Nivel de detalle de los logs del paquete web de Spring (peticiones y respuestas).
     web: DEBUG
+    # Nivel de detalle de los logs del resto de Spring Web.
     org.springframework.web: DEBUG
 
 venly:
   data:
+    # Ruta del archivo JSON que hace de base de datos, relativa al directorio de ejecución.
     file: "data/Base.json"
   security:
+    # Hash BCrypt de la clave de organización; se toma de la variable de entorno VENLY_ORG_KEY_HASH.
     organization-key-hash: ${VENLY_ORG_KEY_HASH:}
+    # Clave de organización en texto plano usada solo en pruebas cuando no hay hash configurado.
     organization-key-default: Venly2024

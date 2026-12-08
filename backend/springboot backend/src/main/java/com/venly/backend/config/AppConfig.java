@@ -11,11 +11,16 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+/**
+ * Configuración central del backend: registra los beans de Jackson, el codificador de contraseñas
+ * y las reglas CORS que consume el frontend, además de habilitar las propiedades de seguridad.
+ */
 @Configuration
 @EnableConfigurationProperties(SecurityProperties.class)
 public class AppConfig {
 
-    @Bean
+    /** Bean de Jackson tolerante: enums sin distinguir mayúsculas, valores desconocidos por defecto y campos extra ignorados. */
+    @Bean // Método de fabrica en SpringBoot (necesario para que la dependencia Jackson se ajuste a las reglas de negocio)
     public ObjectMapper objectMapper() {
         ObjectMapper mapper = new ObjectMapper();
         mapper.configure(MapperFeature.ACCEPT_CASE_INSENSITIVE_ENUMS, true);
@@ -24,11 +29,13 @@ public class AppConfig {
         return mapper;
     }
 
+    /** Bean del codificador BCrypt usado para almacenar y verificar contraseñas y la clave de organización. */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
+    /** Bean que habilita CORS para /api/** desde el frontend local (Vite en el puerto 5173). */
     @Bean
     public WebMvcConfigurer corsConfigurer() {
         return new WebMvcConfigurer() {

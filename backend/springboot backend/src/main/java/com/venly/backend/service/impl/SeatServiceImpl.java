@@ -17,6 +17,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 @Service
+/**
+ * Implementación del mapa de asientos: arma la grilla de la sala y marca los asientos ocupados.
+ */
 public class SeatServiceImpl implements SeatService {
 
     static final int COLUMNAS = 10;
@@ -41,6 +44,7 @@ public class SeatServiceImpl implements SeatService {
         this.requesterResolver = requesterResolver;
     }
 
+    // Resuelve película y sala, recolecta los asientos reservados y arma el mapa de la función.
     @Override
     public SeatMapResponse getSeatMap(Long requesterId, Long peliculaId) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Consulta del mapa de asientos de la función\nDe: SeatServiceImpl.java -> Hacia: JsonReservationRepository.java");

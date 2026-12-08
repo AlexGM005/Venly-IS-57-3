@@ -23,6 +23,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 @Service
+/**
+ * Implementación de reservas: valida rol, asientos y pago simulado antes de confirmar.
+ */
 public class ReservationServiceImpl implements ReservationService {
 
     private static final String METODO_PAGO = "TARJETA_SIMULADA";
@@ -47,6 +50,7 @@ public class ReservationServiceImpl implements ReservationService {
         this.requesterResolver = requesterResolver;
     }
 
+    // Exige rol CLIENTE, valida asientos y tarjeta simulada, y guarda la reserva confirmada.
     @Override
     public ReservationResponse create(Long requesterId, CreateReservationRequest request) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Recepción de la solicitud de reserva\nDe: ReservationServiceImpl.java -> Hacia: RequesterResolver.java");
@@ -115,6 +119,7 @@ public class ReservationServiceImpl implements ReservationService {
         return toResponse(saved);
     }
 
+    // Busca la reserva y comprueba que el cliente sea su dueño; si no, 403.
     @Override
     public ReservationResponse findById(Long requesterId, Long reservaId) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Consulta de reserva por id\nDe: ReservationServiceImpl.java -> Hacia: JsonReservationRepository.java");
@@ -129,6 +134,7 @@ public class ReservationServiceImpl implements ReservationService {
         return toResponse(reservation);
     }
 
+    // Filtra por dueño cuando el rol no es staff y ordena de la reserva más reciente a la más antigua.
     @Override
     public List<ReservationResponse> findAll(Long requesterId) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Listado de reservas (Cliente vs Staff)\nDe: ReservationServiceImpl.java -> Hacia: JsonReservationRepository.java");

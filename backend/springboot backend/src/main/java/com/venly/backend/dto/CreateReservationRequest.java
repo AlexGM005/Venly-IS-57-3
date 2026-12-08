@@ -5,11 +5,16 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
+/**
+ * DTO de entrada para comprar entradas de una función.
+ * Exige al menos un asiento y los datos de la tarjeta usados en el pago simulado.
+ */
 public class CreateReservationRequest {
 
     @NotNull(message = "La función es obligatoria")
     private Long peliculaId;
 
+    /** Códigos de los asientos elegidos; debe haber al menos uno. */
     @NotEmpty(message = "Debes seleccionar al menos un asiento")
     private List<String> asientos;
 
@@ -22,6 +27,7 @@ public class CreateReservationRequest {
     @NotBlank(message = "El vencimiento es obligatorio")
     private String vencimiento;
 
+    /** Código de seguridad de la tarjeta; no se almacena en la reserva. */
     @NotBlank(message = "El CVV es obligatorio")
     private String cvv;
 

@@ -3,6 +3,10 @@ package com.venly.backend.dto;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 
+/**
+ * DTO de entrada para iniciar sesión con correo y contraseña.
+ * Valida el formato del correo antes de comprobar las credenciales.
+ */
 public class LoginRequest {
 
     @NotBlank(message = "El correo es obligatorio")

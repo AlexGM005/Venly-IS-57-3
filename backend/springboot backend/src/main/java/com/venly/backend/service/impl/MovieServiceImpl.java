@@ -18,6 +18,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 @Service
+/**
+ * Implementación de la cartelera: valida permisos de staff, salas, horarios e imágenes.
+ */
 public class MovieServiceImpl implements MovieService {
 
     static final long MAX_IMAGE_BYTES = 10L * 1024 * 1024;
@@ -37,6 +40,7 @@ public class MovieServiceImpl implements MovieService {
         this.requesterResolver = requesterResolver;
     }
 
+    // Exige rol staff, aplica los campos y la imagen opcional, y persiste la película.
     @Override
     public MovieResponse create(Long requesterId, CreateMovieRequest request) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Creación de película (Gerente/Jefe)\nDe: MovieServiceImpl.java -> Hacia: JsonMovieRepository.java");
@@ -49,6 +53,7 @@ public class MovieServiceImpl implements MovieService {
         return toResponse(movieRepository.save(movie), roomNames());
     }
 
+    // Exige rol staff, carga la película y aplica los cambios; permite quitar la imagen.
     @Override
     public MovieResponse update(Long requesterId, Long movieId, UpdateMovieRequest request) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Edición de película (Gerente/Jefe)\nDe: MovieServiceImpl.java -> Hacia: JsonMovieRepository.java");
@@ -64,6 +69,7 @@ public class MovieServiceImpl implements MovieService {
         return toResponse(movieRepository.update(movie), roomNames());
     }
 
+    // Valida la sesión opcional y devuelve la cartelera ordenada por id con el nombre de sala.
     @Override
     public List<MovieResponse> findAll(Long requesterId) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Consulta de cartelera completa\nDe: MovieServiceImpl.java -> Hacia: JsonMovieRepository.java");
@@ -75,6 +81,7 @@ public class MovieServiceImpl implements MovieService {
                 .toList();
     }
 
+    // Valida la sesión opcional y devuelve la película; lanza 404 si no existe.
     @Override
     public MovieResponse findById(Long requesterId, Long movieId) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Consulta de película por id\nDe: MovieServiceImpl.java -> Hacia: JsonMovieRepository.java");
@@ -82,6 +89,7 @@ public class MovieServiceImpl implements MovieService {
         return toResponse(findMovie(movieId), roomNames());
     }
 
+    // Devuelve las salas registradas ordenadas por id para el formulario de películas.
     @Override
     public List<Room> findRooms() {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Consulta de salas disponibles\nDe: MovieServiceImpl.java -> Hacia: JsonRoomRepository.java");

@@ -2,6 +2,10 @@ package com.venly.backend.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+/**
+ * Entidad de sala que se persiste en el archivo JSON del proyecto.
+ * Define el nombre y la capacidad usados para generar el mapa de asientos.
+ */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class Room {
 

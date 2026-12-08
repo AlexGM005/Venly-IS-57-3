@@ -3,6 +3,10 @@ package com.venly.backend.model;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;
 
+/**
+ * Entidad de reserva que se persiste en el archivo JSON del proyecto.
+ * Guarda los asientos comprados, el detalle del pago y el estado de la compra.
+ */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class Reservation {
 
@@ -18,7 +22,9 @@ public class Reservation {
     private Double precioUnitario;
     private Double total;
     private String metodoPago;
+    /** Últimos cuatro dígitos de la tarjeta usada en el pago. */
     private String tarjetaUltimos4;
+    /** Estado de la reserva dentro del flujo de compra. */
     private String estado;
     private String fechaCreacion;
 

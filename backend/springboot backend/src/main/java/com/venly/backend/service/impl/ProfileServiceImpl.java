@@ -13,6 +13,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 @Service
+/**
+ * Implementación de perfiles: resuelve la sesión y aplica las reglas de acceso por rol.
+ */
 public class ProfileServiceImpl implements ProfileService {
 
     private final ProfileRepository profileRepository;
@@ -23,12 +26,14 @@ public class ProfileServiceImpl implements ProfileService {
         this.requesterResolver = requesterResolver;
     }
 
+    // Resuelve el perfil de la sesión y lo devuelve sin el hash de contraseña.
     @Override
     public ProfileResponse getMe(Long requesterId) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Consulta de perfil propio\nDe: ProfileServiceImpl.java -> Hacia: RequesterResolver.java");
         return ProfileMapper.toResponse(requesterResolver.require(requesterId));
     }
 
+    // Actualiza nombre, correo y teléfono del propio perfil y delega el control de duplicados.
     @Override
     public ProfileResponse updateMe(Long requesterId, UpdateProfileRequest request) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Actualización de perfil propio\nDe: ProfileServiceImpl.java -> Hacia: JsonProfileRepository.java");
@@ -41,6 +46,7 @@ public class ProfileServiceImpl implements ProfileService {
         return ProfileMapper.toResponse(profileRepository.update(profile));
     }
 
+    // Exige rol staff y devuelve todos los perfiles ordenados por id.
     @Override
     public List<ProfileResponse> getAll(Long requesterId) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Listado de perfiles (solo Staff)\nDe: ProfileServiceImpl.java -> Hacia: JsonProfileRepository.java");
@@ -51,6 +57,7 @@ public class ProfileServiceImpl implements ProfileService {
                 .toList();
     }
 
+    // Permite el acceso al propio perfil o a cualquier perfil si el rol es staff; si no, 403.
     @Override
     public ProfileResponse getById(Long id, Long requesterId) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Verificación de restricción Cliente vs Staff\nDe: ProfileServiceImpl.java -> Hacia: JsonProfileRepository.java");

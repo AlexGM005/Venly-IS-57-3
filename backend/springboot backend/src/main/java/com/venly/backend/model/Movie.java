@@ -2,6 +2,10 @@ package com.venly.backend.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+/**
+ * Entidad de película (función) que se persiste en el archivo JSON del proyecto.
+ * Incluye los datos de la cartelera, la imagen en base64 y la sala donde se proyecta.
+ */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class Movie {
 
@@ -11,8 +15,11 @@ public class Movie {
     private String duracion;
     private String sinopsis;
     private String clasificacion;
+    /** Imagen del póster codificada en base64, tal como se guarda en el JSON. */
     private String imagenBase64;
+    /** Tipo MIME de la imagen (por ejemplo image/png) para reconstruir el data URL. */
     private String imagenTipo;
+    /** Identificador de la sala donde se proyecta la función. */
     private Long salaId;
 
     public Long getId() { return id; }

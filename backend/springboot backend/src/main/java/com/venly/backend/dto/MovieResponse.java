@@ -1,5 +1,9 @@
 package com.venly.backend.dto;
 
+/**
+ * DTO de salida con los datos de una función para la cartelera.
+ * Incluye el nombre de la sala resuelto para no exponer solo el identificador.
+ */
 public class MovieResponse {
 
     private Long id;
