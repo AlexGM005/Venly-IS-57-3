@@ -1,8 +1,14 @@
 ﻿<script setup lang="ts">
+/**
+ * ReservationListView.vue
+ * Lista las reservas del Cliente en sesión (o todas las del sistema si es Gerente/Jefe).
+ * Obtiene y elimina reservas únicamente a través de venlyService.ts hacia ReservationController.java.
+ */
 import { onMounted, ref } from 'vue';
+import ConfirmDeleteReservationModal from '@/components/ConfirmDeleteReservationModal.vue';
 import LoadingSpinner from '@/components/LoadingSpinner.vue';
 import { useSession } from '@/composables/useSession';
-import { parseApiError, listReservations } from '@/services/venlyService';
+import { parseApiError, listReservations, deleteReservation } from '@/services/venlyService';
 import type { Reservation } from '@/types/reservation';
 
 const { isStaff } = useSession();
@@ -10,6 +16,9 @@ const { isStaff } = useSession();
 const reservations = ref<Reservation[]>([]);
 const loading = ref(true);
 const error = ref('');
+const pendingDelete = ref<Reservation | null>(null);
+const deleting = ref(false);
+const deleteError = ref('');
 
 function formatMoney(value: number): string {
   return `$${value.toFixed(2)}`;
@@ -33,6 +42,40 @@ async function load() {
     console.log("\n[VENLY TRACE - FRONTEND] 🔴 Acción: Error al consultar las reservas\nDe: ReservationListView.vue -> Hacia: reservationService.ts\nEstado: 400 (Solicitud Incorrecta - No se pudieron obtener las reservas)");
   } finally {
     loading.value = false;
+  }
+}
+
+/** Abre el aviso de confirmación de Venly para la reserva seleccionada por el Cliente o Staff. */
+function requestDelete(reservation: Reservation) {
+  deleteError.value = '';
+  pendingDelete.value = reservation;
+}
+
+/** Cierra el aviso de confirmación sin eliminar la reserva mientras no haya una petición en curso. */
+function cancelDelete() {
+  if (deleting.value) return;
+  pendingDelete.value = null;
+  deleteError.value = '';
+}
+
+/** Envía la eliminación de la reserva desde ReservationListView.vue hacia venlyService.ts -> ReservationController.java. */
+async function confirmDelete() {
+  if (!pendingDelete.value || deleting.value) return;
+  const target = pendingDelete.value;
+
+  console.log(`\n[VENLY TRACE - FRONTEND] 🔵 Acción: Eliminación de reserva ${target.codigo} (DELETE)\nDe: ReservationListView.vue -> Hacia: venlyService.ts`);
+  deleting.value = true;
+  deleteError.value = '';
+  try {
+    await deleteReservation(target.id);
+    reservations.value = reservations.value.filter((r) => r.id !== target.id);
+    pendingDelete.value = null;
+    console.log(`\n[VENLY TRACE - FRONTEND] 🟢 Acción: Reserva ${target.codigo} eliminada\nDe: venlyService.ts -> Hacia: ReservationListView.vue\nEstado: 204 (Sin Contenido - Asientos liberados)`);
+  } catch (e) {
+    deleteError.value = parseApiError(e, 'No se pudo eliminar la reserva.').message;
+    console.log(`\n[VENLY TRACE - FRONTEND] 🔴 Acción: Error al eliminar reserva ${target.codigo}\nDe: venlyService.ts -> Hacia: ReservationListView.vue\nEstado: Error - ${deleteError.value}`);
+  } finally {
+    deleting.value = false;
   }
 }
 
@@ -64,13 +107,18 @@ onMounted(load);
       <RouterLink v-if="!isStaff" to="/peliculas" class="venly-btn-primary mt-5">Ver cartelera</RouterLink>
     </div>
 
-    <ul v-else class="space-y-3">
-      <li v-for="reservation in reservations" :key="reservation.id">
-        <RouterLink
-          :to="{ name: 'reserva-detalle', params: { id: reservation.id } }"
+    <div v-else class="space-y-3">
+      <div v-if="deleteError" class="venly-alert-error" role="alert">{{ deleteError }}</div>
+      <ul class="space-y-3">
+        <li
+          v-for="reservation in reservations"
+          :key="reservation.id"
           class="venly-card flex flex-col gap-3 p-5 hover:-translate-y-0.5 hover:border-venly-accent/60 hover:shadow-glow sm:flex-row sm:items-center sm:justify-between"
         >
-          <div class="min-w-0">
+          <RouterLink
+            :to="{ name: 'reserva-detalle', params: { id: reservation.id } }"
+            class="min-w-0 flex-1"
+          >
             <p class="text-xs uppercase tracking-wider text-venly-gold">{{ reservation.codigo }}</p>
             <p class="mt-1 truncate text-lg font-bold">{{ reservation.peliculaTitulo }}</p>
             <p class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-venly-muted">
@@ -79,13 +127,29 @@ onMounted(load);
               <span>🎟️ {{ reservation.asientos.join(', ') }}</span>
               <span>📅 {{ formatDate(reservation.fechaCreacion) }}</span>
             </p>
-          </div>
-          <div class="flex items-center gap-4 sm:flex-col sm:items-end">
+          </RouterLink>
+          <div class="flex flex-wrap items-center gap-3 sm:flex-col sm:items-end">
             <span class="rounded-md bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-500/40">{{ reservation.estado }}</span>
             <span class="text-lg font-extrabold text-venly-gold">{{ formatMoney(reservation.total) }}</span>
+            <button
+              type="button"
+              :disabled="deleting"
+              class="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-1 text-xs font-semibold text-red-300 transition hover:bg-red-500/20 disabled:opacity-50"
+              @click="requestDelete(reservation)"
+            >
+              🗑️ Eliminar
+            </button>
           </div>
-        </RouterLink>
-      </li>
-    </ul>
+        </li>
+      </ul>
+    </div>
+
+    <ConfirmDeleteReservationModal
+      :reservation="pendingDelete"
+      :deleting="deleting"
+      :error="deleteError"
+      @confirm="confirmDelete"
+      @cancel="cancelDelete"
+    />
   </section>
 </template>

@@ -128,6 +128,20 @@ public class JsonProfileRepository implements ProfileRepository {
         return dataStore.getCollection(COLLECTION_KEY, PROFILE_LIST_TYPE);
     }
 
+    /**
+     * Viene desde ProfileServiceImpl.java: adquiere el lock de JsonDataStore y elimina
+     * de forma atómica el perfil cuyo id coincida en la colección "Perfiles" de data/Base.json.
+     */
+    @Override
+    public boolean deleteById(Long id) {
+        System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Eliminación de perfil por id\nDe: JsonProfileRepository.java -> Hacia: data/Base.json");
+        if (id == null) {
+            return false;
+        }
+        return dataStore.updateCollection(COLLECTION_KEY, PROFILE_LIST_TYPE,
+                profiles -> profiles.removeIf(p -> Objects.equals(p.getId(), id)));
+    }
+
     private static String normalize(String value) {
         return value == null ? "" : value.trim().toLowerCase();
     }

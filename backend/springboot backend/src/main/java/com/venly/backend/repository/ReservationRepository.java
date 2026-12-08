@@ -29,4 +29,7 @@ public interface ReservationRepository {
 
     // Devuelve las reservas asociadas a una función (película) concreta.
     List<Reservation> findByPeliculaId(Long peliculaId);
+
+    // Elimina una reserva por su id; devuelve true si existía y fue eliminada.
+    boolean deleteById(Long id);
 }

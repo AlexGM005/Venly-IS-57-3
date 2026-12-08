@@ -4,7 +4,7 @@ import { movieImageSrc } from '@/services/venlyService';
 import type { Movie } from '@/types/movie';
 
 const props = defineProps<{ movie: Movie; editable?: boolean }>();
-const emit = defineEmits<{ open: [id: number]; edit: [id: number] }>();
+const emit = defineEmits<{ open: [id: number]; edit: [id: number]; delete: [movie: Movie] }>();
 
 const imageSrc = computed(() => movieImageSrc(props.movie));
 </script>
@@ -53,6 +53,16 @@ const imageSrc = computed(() => movieImageSrc(props.movie));
           @click.stop="emit('edit', movie.id)"
         >
           ✏️ Editar
+        </button>
+        <button
+          v-if="editable"
+          type="button"
+          title="Eliminar película"
+          aria-label="Eliminar película"
+          class="rounded-lg border border-red-500/40 bg-red-500/10 px-2.5 py-1.5 text-sm font-semibold text-red-300 transition hover:bg-red-500/20 focus:outline-none focus:ring-2 focus:ring-red-500/40"
+          @click.stop="emit('delete', movie)"
+        >
+          🗑️
         </button>
       </div>
     </div>

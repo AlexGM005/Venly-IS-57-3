@@ -148,6 +148,26 @@ export function getProfileById(id: number): Promise<Profile> {
   return request<Profile>(`/perfiles/${id}`);
 }
 
+/**
+ * Elimina el perfil propio de la sesión activa (Cliente, Gerente o Jefe).
+ * Viene de MyProfileView.vue, envía DELETE /api/perfiles/me con X-Perfil-Id
+ * hacia ProfileController.java y espera 204 No Content.
+ */
+export function deleteMyProfile(): Promise<void> {
+  console.log('\n[VENLY TRACE - FRONTEND] 🔵 Acción: Eliminación de perfil propio (DELETE)\nDe: venlyService.ts -> Hacia: ProfileController.java');
+  return request<void>('/perfiles/me', { method: 'DELETE' });
+}
+
+/**
+ * Elimina un perfil del sistema por id (propio o desde el directorio del Jefe).
+ * Viene de ProfileDirectoryView.vue, envía DELETE /api/perfiles/{id} con X-Perfil-Id
+ * hacia ProfileController.java y espera 204 No Content.
+ */
+export function deleteProfile(id: number): Promise<void> {
+  console.log('\n[VENLY TRACE - FRONTEND] 🔵 Acción: Eliminación de perfil por id (DELETE)\nDe: venlyService.ts -> Hacia: ProfileController.java');
+  return request<void>(`/perfiles/${id}`, { method: 'DELETE' });
+}
+
 // ─────────────────────────────────────────────
 // PELÍCULAS
 // ─────────────────────────────────────────────
@@ -180,6 +200,16 @@ export function updateMovie(id: number, payload: MoviePayload): Promise<Movie> {
   return request<Movie>(`/peliculas/${id}`, { method: 'PUT', body: payload });
 }
 
+/**
+ * Elimina una película del catálogo por id (solo perfiles administrativos: Gerente/Jefe).
+ * Viene de MovieCatalogView.vue o MovieDetailView.vue, envía DELETE /api/peliculas/{id}
+ * con X-Perfil-Id hacia MovieController.java y espera 204 No Content.
+ */
+export function deleteMovie(id: number): Promise<void> {
+  console.log('\n[VENLY TRACE - FRONTEND] 🔵 Acción: Eliminación de película (Gerente/Jefe)\nDe: venlyService.ts -> Hacia: MovieController.java');
+  return request<void>(`/peliculas/${id}`, { method: 'DELETE' });
+}
+
 /** Lista las salas disponibles para asignar a una película. */
 export function getRooms(): Promise<Room[]> {
   console.log('\n[VENLY TRACE - FRONTEND] 🔵 Acción: Consulta de salas disponibles\nDe: venlyService.ts -> Hacia: MovieController.java');
@@ -199,6 +229,19 @@ export function movieImageSrc(movie: Pick<Movie, 'imagenBase64' | 'imagenTipo'>)
 export function getSeatMap(peliculaId: number): Promise<SeatMap> {
   console.log('\n[VENLY TRACE - FRONTEND] 🔵 Acción: Consulta de mapa de asientos (GET)\nDe: venlyService.ts -> Hacia: SeatController.java');
   return request<SeatMap>(`/funciones/${peliculaId}/asientos`);
+}
+
+/**
+ * Habilita o deshabilita un asiento de la sala desde el mapa de asientos del Staff.
+ * Viene de SeatSelectionView.vue, envía PUT /api/funciones/{peliculaId}/asientos/{codigo}
+ * hacia SeatController.java y devuelve el mapa de asientos actualizado.
+ */
+export function updateSeatStatus(peliculaId: number, codigo: string, habilitado: boolean): Promise<SeatMap> {
+  console.log(`\n[VENLY TRACE - FRONTEND] 🔵 Acción: Cambio de estado de asiento ${codigo} (habilitado=${habilitado})\nDe: venlyService.ts -> Hacia: SeatController.java`);
+  return request<SeatMap>(`/funciones/${peliculaId}/asientos/${encodeURIComponent(codigo)}`, {
+    method: 'PUT',
+    body: { habilitado }
+  });
 }
 
 // ─────────────────────────────────────────────
@@ -221,4 +264,14 @@ export function getReservation(id: number): Promise<Reservation> {
 export function listReservations(): Promise<Reservation[]> {
   console.log('\n[VENLY TRACE - FRONTEND] 🔵 Acción: Consulta de reservas (GET)\nDe: venlyService.ts -> Hacia: ReservationController.java');
   return request<Reservation[]>('/reservas');
+}
+
+/**
+ * Elimina una reserva por id.
+ * Viene de ReservationListView.vue o ReservationDetailView.vue, envía DELETE /api/reservas/{id}
+ * con X-Perfil-Id hacia ReservationController.java y espera 204 No Content.
+ */
+export function deleteReservation(id: number): Promise<void> {
+  console.log('\n[VENLY TRACE - FRONTEND] 🔵 Acción: Eliminación de reserva (DELETE)\nDe: venlyService.ts -> Hacia: ReservationController.java');
+  return request<void>(`/reservas/${id}`, { method: 'DELETE' });
 }

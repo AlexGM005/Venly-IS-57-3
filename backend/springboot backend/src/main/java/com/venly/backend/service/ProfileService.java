@@ -23,4 +23,12 @@ public interface ProfileService {
     // Devuelve un perfil por id aplicando la restricción cliente frente a staff.
     /** CLIENTE may only read its own profile; GERENTE and JEFE may read any profile. */
     ProfileResponse getById(Long id, Long requesterId);
+
+    // Elimina el propio perfil del solicitante autenticado (cualquier rol).
+    /** Deletes the requester's own profile regardless of role. */
+    void deleteMe(Long requesterId);
+
+    // Elimina un perfil por id: cualquier usuario puede eliminar el suyo y el JEFE puede eliminar cualquiera.
+    /** Users may delete their own profile; JEFE may delete any profile in the system. */
+    void deleteById(Long id, Long requesterId);
 }

@@ -1,12 +1,15 @@
 package com.venly.backend.repository;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.venly.backend.exception.BusinessException;
 import com.venly.backend.model.Room;
 import jakarta.annotation.PostConstruct;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.LongStream;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -55,5 +58,30 @@ public class JsonRoomRepository implements RoomRepository {
     @Override
     public List<Room> findAll() {
         return dataStore.getCollection(COLLECTION_KEY, ROOM_LIST_TYPE);
+    }
+
+    /**
+     * Viene desde SeatServiceImpl.java: adquiere el lock de JsonDataStore y agrega o quita
+     * el código de asiento en la lista asientosDeshabilitados de la sala en data/Base.json.
+     */
+    @Override
+    public Room setSeatDisabled(Long roomId, String seatCode, boolean disabled) {
+        System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Actualización de asiento " + seatCode + " (deshabilitado=" + disabled + ")\nDe: JsonRoomRepository.java -> Hacia: data/Base.json");
+        return dataStore.updateCollection(COLLECTION_KEY, ROOM_LIST_TYPE, rooms -> {
+            Room room = rooms.stream()
+                    .filter(r -> Objects.equals(r.getId(), roomId))
+                    .findFirst()
+                    .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Sala no encontrada"));
+            List<String> updated = new ArrayList<>(room.getAsientosDeshabilitados());
+            if (disabled) {
+                if (!updated.contains(seatCode)) {
+                    updated.add(seatCode);
+                }
+            } else {
+                updated.removeIf(code -> Objects.equals(code, seatCode));
+            }
+            room.setAsientosDeshabilitados(updated);
+            return room;
+        });
     }
 }

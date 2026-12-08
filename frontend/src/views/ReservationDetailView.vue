@@ -1,16 +1,27 @@
 ﻿<script setup lang="ts">
+/**
+ * ReservationDetailView.vue
+ * Muestra el comprobante de una reserva con código QR, impresión y opción de eliminación.
+ * Consulta y elimina la reserva mediante venlyService.ts hacia ReservationController.java.
+ */
 import { onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import QRCode from 'qrcode';
+import ConfirmDeleteReservationModal from '@/components/ConfirmDeleteReservationModal.vue';
 import LoadingSpinner from '@/components/LoadingSpinner.vue';
-import { parseApiError, getReservation } from '@/services/venlyService';
+import { parseApiError, getReservation, deleteReservation } from '@/services/venlyService';
 import type { Reservation } from '@/types/reservation';
 
 const props = defineProps<{ id: number }>();
+const router = useRouter();
 
 const reservation = ref<Reservation | null>(null);
 const qrDataUrl = ref('');
 const loading = ref(true);
 const error = ref('');
+const confirmOpen = ref(false);
+const deleting = ref(false);
+const deleteError = ref('');
 
 async function generateQr(res: Reservation) {
   const payload = JSON.stringify({
@@ -43,6 +54,40 @@ function formatDate(value: string): string {
 function printReceipt() {
   console.log("\n[VENLY TRACE - FRONTEND] 🔵 Acción: Impresión de comprobante de reserva\nDe: ReservationDetailView.vue -> Hacia: window.print");
   window.print();
+}
+
+/** Abre el aviso de confirmación de Venly antes de eliminar la reserva actual. */
+function requestDelete() {
+  deleteError.value = '';
+  confirmOpen.value = true;
+}
+
+/** Cierra el aviso de confirmación sin eliminar la reserva. */
+function cancelDelete() {
+  if (deleting.value) return;
+  confirmOpen.value = false;
+  deleteError.value = '';
+}
+
+/** Envía la eliminación desde ReservationDetailView.vue hacia venlyService.ts -> ReservationController.java y vuelve al listado. */
+async function confirmDelete() {
+  if (!reservation.value || deleting.value) return;
+  const target = reservation.value;
+
+  console.log(`\n[VENLY TRACE - FRONTEND] 🔵 Acción: Eliminación de reserva ${target.codigo} (DELETE)\nDe: ReservationDetailView.vue -> Hacia: venlyService.ts`);
+  deleting.value = true;
+  deleteError.value = '';
+  try {
+    await deleteReservation(target.id);
+    confirmOpen.value = false;
+    console.log(`\n[VENLY TRACE - FRONTEND] 🟢 Acción: Reserva ${target.codigo} eliminada\nDe: venlyService.ts -> Hacia: ReservationDetailView.vue\nEstado: 204 (Sin Contenido - Redirigiendo a /reservas)`);
+    await router.push({ name: 'reservas' });
+  } catch (e) {
+    deleteError.value = parseApiError(e, 'No se pudo eliminar la reserva.').message;
+    console.log(`\n[VENLY TRACE - FRONTEND] 🔴 Acción: Error al eliminar reserva ${target.codigo}\nDe: venlyService.ts -> Hacia: ReservationDetailView.vue\nEstado: Error - ${deleteError.value}`);
+  } finally {
+    deleting.value = false;
+  }
 }
 
 onMounted(async () => {
@@ -132,9 +177,25 @@ onMounted(async () => {
 
         <div class="mt-8 flex flex-wrap gap-3 print:hidden">
           <button type="button" class="venly-btn-primary" @click="printReceipt">🖨️ Imprimir</button>
+          <button
+            type="button"
+            :disabled="deleting"
+            class="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-sm font-semibold text-red-300 transition hover:bg-red-500/20 disabled:opacity-50"
+            @click="requestDelete"
+          >
+            🗑️ Eliminar reserva
+          </button>
           <RouterLink :to="{ name: 'reservas' }" class="venly-btn-secondary">Volver</RouterLink>
         </div>
       </div>
     </article>
+
+    <ConfirmDeleteReservationModal
+      :reservation="confirmOpen ? reservation : null"
+      :deleting="deleting"
+      :error="deleteError"
+      @confirm="confirmDelete"
+      @cancel="cancelDelete"
+    />
   </section>
 </template>

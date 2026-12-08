@@ -29,4 +29,7 @@ public interface ProfileRepository {
 
     // Devuelve todos los perfiles almacenados.
     List<Profile> findAll();
+
+    // Elimina un perfil por su id; devuelve true si existía y fue eliminado.
+    boolean deleteById(Long id);
 }

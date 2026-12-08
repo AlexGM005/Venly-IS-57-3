@@ -1,22 +1,33 @@
 ﻿<script setup lang="ts">
+/**
+ * MyProfileView.vue
+ * Muestra el perfil activo (Cliente, Gerente o Jefe), permite editarlo y eliminarlo con confirmación.
+ * Todas las peticiones pasan por venlyService.ts hacia ProfileController.java.
+ */
 import { onMounted, reactive, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import BaseModal from '@/components/BaseModal.vue';
+import ConfirmDeleteProfileModal from '@/components/ConfirmDeleteProfileModal.vue';
 import LoadingSpinner from '@/components/LoadingSpinner.vue';
 import ProfileCard from '@/components/ProfileCard.vue';
 import { useSession } from '@/composables/useSession';
-import { parseApiError, getMyProfile, updateMyProfile } from '@/services/venlyService';
+import { parseApiError, getMyProfile, updateMyProfile, deleteMyProfile } from '@/services/venlyService';
 import type { UpdateProfilePayload } from '@/types/profile';
 import { compactErrors, validateEmail, validateName, validatePhone } from '@/utils/validators';
 
 type Field = keyof UpdateProfilePayload;
 
-const { currentUser, setSession } = useSession();
+const router = useRouter();
+const { currentUser, setSession, logout } = useSession();
 
 const loadError = ref('');
 const editOpen = ref(false);
 const saving = ref(false);
 const saveError = ref('');
 const successMessage = ref('');
+const deleteOpen = ref(false);
+const deleting = ref(false);
+const deleteError = ref('');
 const form = reactive<UpdateProfilePayload>({ nombre: '', correo: '', telefono: '' });
 const errors = ref<Partial<Record<Field, string>>>({});
 
@@ -72,6 +83,39 @@ async function save() {
     saving.value = false;
   }
 }
+
+/** Abre el aviso de confirmación de Venly antes de eliminar el perfil propio. */
+function requestDelete() {
+  deleteError.value = '';
+  deleteOpen.value = true;
+}
+
+/** Cierra el aviso de confirmación sin eliminar el perfil. */
+function cancelDelete() {
+  if (deleting.value) return;
+  deleteOpen.value = false;
+  deleteError.value = '';
+}
+
+/** Envía la eliminación del perfil propio hacia venlyService.ts -> ProfileController.java, cierra sesión y redirige a /login. */
+async function confirmDelete() {
+  if (!currentUser.value || deleting.value) return;
+  console.log(`\n[VENLY TRACE - FRONTEND] 🔵 Acción: Eliminación de perfil propio (${currentUser.value.rol})\nDe: MyProfileView.vue -> Hacia: venlyService.ts`);
+  deleting.value = true;
+  deleteError.value = '';
+  try {
+    await deleteMyProfile();
+    deleteOpen.value = false;
+    console.log('\n[VENLY TRACE - FRONTEND] 🟢 Acción: Perfil propio eliminado\nDe: venlyService.ts -> Hacia: MyProfileView.vue\nEstado: 204 (Sin Contenido - Cerrando sesión)');
+    logout();
+    await router.push({ name: 'login' });
+  } catch (error) {
+    deleteError.value = parseApiError(error, 'No se pudo eliminar el perfil.').message;
+    console.log(`\n[VENLY TRACE - FRONTEND] 🔴 Acción: Error al eliminar perfil propio\nDe: venlyService.ts -> Hacia: MyProfileView.vue\nEstado: Error - ${deleteError.value}`);
+  } finally {
+    deleting.value = false;
+  }
+}
 </script>
 
 <template>
@@ -89,9 +133,27 @@ async function save() {
 
     <ProfileCard :profile="currentUser">
       <template #actions>
-        <button type="button" class="venly-btn-primary" @click="openEdit">✏️ Editar perfil</button>
+        <button type="button" class="venly-btn-primary shrink-0" @click="openEdit">✏️ Editar perfil</button>
+      </template>
+      <template #footer>
+        <button
+          type="button"
+          class="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-500/20"
+          @click="requestDelete"
+        >
+          🗑️ Eliminar perfil
+        </button>
       </template>
     </ProfileCard>
+
+    <ConfirmDeleteProfileModal
+      :profile="deleteOpen ? currentUser : null"
+      :is-own-profile="true"
+      :deleting="deleting"
+      :error="deleteError"
+      @confirm="confirmDelete"
+      @cancel="cancelDelete"
+    />
 
     <BaseModal :open="editOpen" title="Editar perfil" @close="editOpen = false">
       <form class="space-y-1" novalidate @submit.prevent="save">

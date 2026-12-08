@@ -1,10 +1,12 @@
 package com.venly.backend.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Entidad de sala que se persiste en el archivo JSON del proyecto.
- * Define el nombre y la capacidad usados para generar el mapa de asientos.
+ * Define el nombre, la capacidad y los asientos deshabilitados fuera de servicio.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class Room {
@@ -12,6 +14,7 @@ public class Room {
     private Long id;
     private String nombre;
     private Integer capacidad;
+    private List<String> asientosDeshabilitados = new ArrayList<>();
 
     public Room() {
     }
@@ -44,5 +47,13 @@ public class Room {
 
     public void setCapacidad(Integer capacidad) {
         this.capacidad = capacidad;
+    }
+
+    public List<String> getAsientosDeshabilitados() {
+        return asientosDeshabilitados == null ? List.of() : asientosDeshabilitados;
+    }
+
+    public void setAsientosDeshabilitados(List<String> asientosDeshabilitados) {
+        this.asientosDeshabilitados = asientosDeshabilitados == null ? new ArrayList<>() : new ArrayList<>(asientosDeshabilitados);
     }
 }

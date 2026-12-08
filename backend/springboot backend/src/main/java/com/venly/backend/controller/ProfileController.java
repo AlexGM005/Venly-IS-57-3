@@ -6,6 +6,7 @@ import com.venly.backend.service.ProfileService;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -58,5 +59,28 @@ public class ProfileController {
                                                    @RequestHeader(SESSION_HEADER) Long requesterId) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Petición GET /api/perfiles/{id} (Cliente vs Staff)\nDe: ProfileController.java -> Hacia: ProfileServiceImpl.java");
         return ResponseEntity.ok(profileService.getById(id, requesterId));
+    }
+
+    /**
+     * DELETE /api/perfiles/me: recibe la solicitud desde venlyService.ts (frontend) con la cabecera
+     * X-Perfil-Id, delega en ProfileServiceImpl para eliminar el propio perfil y responde 204 No Content.
+     */
+    @DeleteMapping("/me")
+    public ResponseEntity<Void> deleteMe(@RequestHeader(SESSION_HEADER) Long requesterId) {
+        System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Petición DELETE /api/perfiles/me\nDe: ProfileController.java -> Hacia: ProfileServiceImpl.java");
+        profileService.deleteMe(requesterId);
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * DELETE /api/perfiles/{id}: recibe la solicitud desde venlyService.ts (frontend) con X-Perfil-Id,
+     * delega en ProfileServiceImpl (permite propio perfil o rol JEFE) y responde 204 No Content.
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteById(@PathVariable Long id,
+                                         @RequestHeader(SESSION_HEADER) Long requesterId) {
+        System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Petición DELETE /api/perfiles/{id}\nDe: ProfileController.java -> Hacia: ProfileServiceImpl.java");
+        profileService.deleteById(id, requesterId);
+        return ResponseEntity.noContent().build();
     }
 }

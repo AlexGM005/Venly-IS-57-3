@@ -93,4 +93,15 @@ public class JsonReservationRepository implements ReservationRepository {
         }
         return findAll().stream().filter(r -> Objects.equals(r.getPeliculaId(), peliculaId)).toList();
     }
+
+    // Elimina la reserva de forma atómica dentro del lock del almacén JSON.
+    @Override
+    public boolean deleteById(Long id) {
+        System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Eliminación de reserva por id\nDe: JsonReservationRepository.java -> Hacia: data/Base.json");
+        if (id == null) {
+            return false;
+        }
+        return dataStore.updateCollection(COLLECTION_KEY, RESERVATION_LIST_TYPE,
+                reservations -> reservations.removeIf(r -> Objects.equals(r.getId(), id)));
+    }
 }

@@ -28,6 +28,7 @@ public class SeatServiceImpl implements SeatService {
     private static final String ESTADO_CONFIRMADA = "CONFIRMADA";
     private static final String DISPONIBLE = "DISPONIBLE";
     private static final String OCUPADO = "OCUPADO";
+    private static final String DESHABILITADO = "DESHABILITADO";
 
     private final MovieRepository movieRepository;
     private final RoomRepository roomRepository;
@@ -60,6 +61,9 @@ public class SeatServiceImpl implements SeatService {
                 .filter(r -> r.getAsientos() != null)
                 .flatMap(r -> r.getAsientos().stream())
                 .collect(Collectors.toSet());
+        Set<String> deshabilitados = room.getAsientosDeshabilitados().stream()
+                .map(String::toUpperCase)
+                .collect(Collectors.toSet());
 
         SeatMapResponse response = new SeatMapResponse();
         response.setPeliculaId(movie.getId());
@@ -70,9 +74,46 @@ public class SeatServiceImpl implements SeatService {
         response.setColumnas(COLUMNAS);
         response.setMaxAsientosPorCompra(MAX_ASIENTOS_POR_COMPRA);
         response.setPrecioUnitario(PRECIO_UNITARIO);
-        response.setAsientos(buildSeats(capacidad, ocupados));
+        response.setAsientos(buildSeats(capacidad, ocupados, deshabilitados));
         System.out.println("\n[VENLY TRACE - BACKEND] 🟢 Acción: Consulta del mapa de asientos de la función\nDe: SeatServiceImpl.java -> Hacia: SeatController.java\nEstado: 200 (Éxito - Mapa de asientos generado)");
         return response;
+    }
+
+    /**
+     * Viene desde SeatController.java (PUT /api/funciones/{peliculaId}/asientos/{codigo}):
+     * exige rol Staff (Gerente/Jefe), valida que el asiento exista y no esté ocupado por una reserva,
+     * persiste el bloqueo/habilitación en JsonRoomRepository.java y devuelve el mapa actualizado.
+     */
+    @Override
+    public SeatMapResponse updateSeatStatus(Long requesterId, Long peliculaId, String codigo, boolean habilitado) {
+        System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Cambio de estado de asiento (habilitado=" + habilitado + ")\nDe: SeatServiceImpl.java -> Hacia: JsonRoomRepository.java");
+        requesterResolver.requireStaff(requesterId, "Solo un gerente o jefe puede habilitar o deshabilitar asientos");
+        Movie movie = movieRepository.findById(peliculaId)
+                .orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Cambio de estado de asiento", "Película no encontrada"));
+        Room room = roomRepository.findById(movie.getSalaId())
+                .orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Cambio de estado de asiento", "Sala no encontrada"));
+
+        String codigoNorm = codigo == null ? "" : codigo.trim().toUpperCase();
+        int capacidad = room.getCapacidad() == null ? 0 : room.getCapacidad();
+        boolean existeEnSala = buildSeats(capacidad, Set.of(), Set.of()).stream()
+                .anyMatch(s -> s.getCodigo().equals(codigoNorm));
+        if (!existeEnSala) {
+            throw fail(HttpStatus.BAD_REQUEST, "Cambio de estado de asiento", "El asiento " + codigoNorm + " no existe en esta sala");
+        }
+
+        if (!habilitado) {
+            boolean ocupado = reservationRepository.findByPeliculaId(peliculaId).stream()
+                    .filter(r -> ESTADO_CONFIRMADA.equals(r.getEstado()))
+                    .filter(r -> r.getAsientos() != null)
+                    .anyMatch(r -> r.getAsientos().contains(codigoNorm));
+            if (ocupado) {
+                throw fail(HttpStatus.CONFLICT, "Cambio de estado de asiento",
+                        "No se puede deshabilitar el asiento " + codigoNorm + " porque ya tiene una reserva confirmada");
+            }
+        }
+
+        roomRepository.setSeatDisabled(room.getId(), codigoNorm, !habilitado);
+        return getSeatMap(requesterId, peliculaId);
     }
 
     private static int filas(int capacidad) {
@@ -80,14 +121,17 @@ public class SeatServiceImpl implements SeatService {
     }
 
     /** Builds "A1".."A10", "B1".. and so on, never exceeding the room capacity. */
-    private static List<SeatDto> buildSeats(int capacidad, Set<String> ocupados) {
+    private static List<SeatDto> buildSeats(int capacidad, Set<String> ocupados, Set<String> deshabilitados) {
         List<SeatDto> asientos = new ArrayList<>();
         int generados = 0;
         for (int fila = 0; fila < filas(capacidad) && generados < capacidad; fila++) {
             char letra = (char) ('A' + fila);
             for (int columna = 1; columna <= COLUMNAS && generados < capacidad; columna++) {
                 String codigo = letra + String.valueOf(columna);
-                asientos.add(new SeatDto(codigo, ocupados.contains(codigo) ? OCUPADO : DISPONIBLE));
+                String estado = ocupados.contains(codigo)
+                        ? OCUPADO
+                        : (deshabilitados.contains(codigo) ? DESHABILITADO : DISPONIBLE);
+                asientos.add(new SeatDto(codigo, estado));
                 generados++;
             }
         }

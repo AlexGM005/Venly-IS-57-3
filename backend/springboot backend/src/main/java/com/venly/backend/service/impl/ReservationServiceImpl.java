@@ -74,10 +74,18 @@ public class ReservationServiceImpl implements ReservationService {
         Set<String> codigosValidos = mapa.getAsientos().stream()
                 .map(SeatDto::getCodigo)
                 .collect(Collectors.toSet());
+        Set<String> deshabilitados = mapa.getAsientos().stream()
+                .filter(s -> "DESHABILITADO".equals(s.getEstado()))
+                .map(SeatDto::getCodigo)
+                .collect(Collectors.toSet());
         for (String asiento : asientos) {
             if (!codigosValidos.contains(asiento)) {
                 throw fail(HttpStatus.BAD_REQUEST, "Validación de asientos",
                         "El asiento " + asiento + " no existe en la sala de esta función");
+            }
+            if (deshabilitados.contains(asiento)) {
+                throw fail(HttpStatus.CONFLICT, "Validación de asientos",
+                        "El asiento " + asiento + " está deshabilitado fuera de servicio");
             }
         }
 
@@ -147,6 +155,26 @@ public class ReservationServiceImpl implements ReservationService {
                 .toList();
         System.out.println("\n[VENLY TRACE - BACKEND] 🟢 Acción: Listado de reservas (Cliente vs Staff)\nDe: ReservationServiceImpl.java -> Hacia: ReservationController.java\nEstado: 200 (Éxito - " + reservas.size() + " reservas listadas)");
         return reservas;
+    }
+
+    /**
+     * Viene desde ReservationController.java: resuelve al solicitante con RequesterResolver.java,
+     * comprueba que la reserva exista (404 si no) y que pertenezca al Cliente o que el solicitante sea Staff
+     * (403 si un Cliente intenta borrar la reserva de otro usuario), y delega en JsonReservationRepository.java
+     * para eliminarla de data/Base.json y liberar sus asientos.
+     */
+    @Override
+    public void delete(Long requesterId, Long reservaId) {
+        System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Eliminación de reserva (Cliente vs Staff)\nDe: ReservationServiceImpl.java -> Hacia: JsonReservationRepository.java");
+        Profile requester = requesterResolver.require(requesterId);
+        Reservation reservation = reservationRepository.findById(reservaId)
+                .orElseThrow(() -> fail(HttpStatus.NOT_FOUND, "Eliminación de reserva", "Reserva no encontrada"));
+        boolean isStaff = requester.getRol() != null && requester.getRol().isStaff();
+        if (!isStaff && !Objects.equals(reservation.getPerfilId(), requester.getId())) {
+            throw fail(HttpStatus.FORBIDDEN, "Verificación de restricción Cliente vs Staff", "Un cliente solo puede eliminar sus propias reservas");
+        }
+        reservationRepository.deleteById(reservaId);
+        System.out.println("\n[VENLY TRACE - BACKEND] 🟢 Acción: Eliminación de reserva\nDe: ReservationServiceImpl.java -> Hacia: ReservationController.java\nEstado: 204 (Sin Contenido - Reserva " + reservaId + " eliminada)");
     }
 
     private static String generarCodigo() {

@@ -50,6 +50,10 @@ const details = computed(() => [
           <dd class="mt-1 break-all font-medium">{{ item.value }}</dd>
         </div>
       </dl>
+
+      <div v-if="$slots.footer" class="mt-6 flex justify-end border-t border-venly-border/60 pt-4">
+        <slot name="footer" />
+      </div>
     </div>
   </article>
 </template>

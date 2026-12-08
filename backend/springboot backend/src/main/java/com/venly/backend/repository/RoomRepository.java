@@ -15,4 +15,7 @@ public interface RoomRepository {
 
     // Devuelve todas las salas almacenadas.
     List<Room> findAll();
+
+    // Habilita o deshabilita un asiento de la sala de forma atómica.
+    Room setSeatDisabled(Long roomId, String seatCode, boolean disabled);
 }

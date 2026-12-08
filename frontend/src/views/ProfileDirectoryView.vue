@@ -1,12 +1,24 @@
 ﻿<script setup lang="ts">
+/**
+ * ProfileDirectoryView.vue
+ * Directorio de perfiles para Staff (Gerente/Jefe): permite buscar, filtrar, consultar detalle
+ * y, para el Jefe (o sobre el propio perfil), eliminar perfiles con confirmación.
+ * Toda comunicación pasa por venlyService.ts hacia ProfileController.java.
+ */
 import { computed, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import BaseModal from '@/components/BaseModal.vue';
+import ConfirmDeleteProfileModal from '@/components/ConfirmDeleteProfileModal.vue';
 import LoadingSpinner from '@/components/LoadingSpinner.vue';
 import ProfileCard from '@/components/ProfileCard.vue';
 import RoleBadge from '@/components/RoleBadge.vue';
-import { parseApiError, getAllProfiles, getProfileById } from '@/services/venlyService';
+import { useSession } from '@/composables/useSession';
+import { parseApiError, getAllProfiles, getProfileById, deleteProfile } from '@/services/venlyService';
 import type { Profile, Role } from '@/types/profile';
 import { normalizeText } from '@/utils/validators';
+
+const router = useRouter();
+const { currentUser, logout } = useSession();
 
 const profiles = ref<Profile[]>([]);
 const loading = ref(true);
@@ -18,6 +30,16 @@ const selected = ref<Profile | null>(null);
 const detailOpen = ref(false);
 const detailLoading = ref(false);
 const detailError = ref('');
+
+const pendingDelete = ref<Profile | null>(null);
+const deleting = ref(false);
+const deleteError = ref('');
+
+const isJefe = computed(() => currentUser.value?.rol === 'JEFE');
+
+function canDelete(profile: Profile): boolean {
+  return isJefe.value || profile.id === currentUser.value?.id;
+}
 
 const roleFilters: { value: Role | 'TODOS'; label: string }[] = [
   { value: 'TODOS', label: 'Todos' },
@@ -64,6 +86,49 @@ async function openDetail(profile: Profile) {
     detailError.value = parseApiError(e, 'No se pudo cargar el detalle del perfil.').message;
   } finally {
     detailLoading.value = false;
+  }
+}
+
+/** Abre el aviso de confirmación de Venly para el perfil seleccionado en el directorio o detalle. */
+function requestDelete(profile: Profile) {
+  deleteError.value = '';
+  pendingDelete.value = profile;
+}
+
+/** Cierra el aviso de confirmación sin eliminar el perfil. */
+function cancelDelete() {
+  if (deleting.value) return;
+  pendingDelete.value = null;
+  deleteError.value = '';
+}
+
+/** Envía la eliminación hacia venlyService.ts -> ProfileController.java; si borró su propio perfil cierra sesión. */
+async function confirmDelete() {
+  if (!pendingDelete.value || deleting.value) return;
+  const target = pendingDelete.value;
+  const own = target.id === currentUser.value?.id;
+
+  console.log(`\n[VENLY TRACE - FRONTEND] 🔵 Acción: Eliminación de perfil #${target.id} (${target.rol})\nDe: ProfileDirectoryView.vue -> Hacia: venlyService.ts`);
+  deleting.value = true;
+  deleteError.value = '';
+  try {
+    await deleteProfile(target.id);
+    profiles.value = profiles.value.filter((p) => p.id !== target.id);
+    pendingDelete.value = null;
+    if (selected.value?.id === target.id) {
+      detailOpen.value = false;
+      selected.value = null;
+    }
+    console.log(`\n[VENLY TRACE - FRONTEND] 🟢 Acción: Perfil #${target.id} eliminado\nDe: venlyService.ts -> Hacia: ProfileDirectoryView.vue\nEstado: 204 (Sin Contenido)`);
+    if (own) {
+      logout();
+      await router.push({ name: 'login' });
+    }
+  } catch (e) {
+    deleteError.value = parseApiError(e, 'No se pudo eliminar el perfil.').message;
+    console.log(`\n[VENLY TRACE - FRONTEND] 🔴 Acción: Error al eliminar perfil #${target.id}\nDe: venlyService.ts -> Hacia: ProfileDirectoryView.vue\nEstado: Error - ${deleteError.value}`);
+  } finally {
+    deleting.value = false;
   }
 }
 
@@ -161,7 +226,26 @@ onMounted(load);
     <BaseModal :open="detailOpen" title="Detalle del perfil" @close="detailOpen = false">
       <div v-if="detailError" class="venly-alert-error mb-4" role="alert">{{ detailError }}</div>
       <div v-if="detailLoading" class="mb-4 flex items-center gap-2 text-sm text-venly-muted"><LoadingSpinner /> Actualizando…</div>
-      <ProfileCard v-if="selected" :profile="selected" compact />
+      <ProfileCard v-if="selected" :profile="selected" compact>
+        <template v-if="canDelete(selected)" #footer>
+          <button
+            type="button"
+            class="rounded-lg border border-red-500/40 bg-red-500/10 px-3.5 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-500/20"
+            @click="requestDelete(selected)"
+          >
+            🗑️ Eliminar perfil
+          </button>
+        </template>
+      </ProfileCard>
     </BaseModal>
+
+    <ConfirmDeleteProfileModal
+      :profile="pendingDelete"
+      :is-own-profile="pendingDelete?.id === currentUser?.id"
+      :deleting="deleting"
+      :error="deleteError"
+      @confirm="confirmDelete"
+      @cancel="cancelDelete"
+    />
   </section>
 </template>

@@ -20,4 +20,8 @@ public interface ReservationService {
     // Lista las reservas visibles para el solicitante, de la más reciente a la más antigua.
     /** CLIENTE gets only its own reservations, staff gets all of them (newest first). */
     List<ReservationResponse> findAll(Long requesterId);
+
+    // Elimina una reserva por id; el cliente solo puede eliminar las suyas y el staff cualquiera.
+    /** CLIENTE may delete only its own reservations; staff may delete any reservation. */
+    void delete(Long requesterId, Long reservaId);
 }

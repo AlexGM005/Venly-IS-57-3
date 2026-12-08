@@ -28,4 +28,8 @@ public interface MovieService {
 
     // Lista las salas disponibles ordenadas por id.
     List<Room> findRooms();
+
+    // Elimina una película por id; solo permitido para gerente o jefe.
+    /** Only GERENTE and JEFE may delete movies. */
+    void delete(Long requesterId, Long movieId);
 }

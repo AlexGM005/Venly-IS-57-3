@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -73,5 +74,19 @@ public class MovieController {
             @PathVariable Long id) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Petición GET /api/peliculas/{id}\nDe: MovieController.java -> Hacia: MovieServiceImpl.java");
         return ResponseEntity.ok(movieService.findById(requesterId, id));
+    }
+
+    /**
+     * DELETE /api/peliculas/{id}: recibe la solicitud desde venlyService.ts (frontend) con X-Perfil-Id,
+     * delega la validación de rol administrativo (Gerente/Jefe) y borrado en MovieServiceImpl
+     * y responde 204 No Content.
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(
+            @RequestHeader(SESSION_HEADER) Long requesterId,
+            @PathVariable Long id) {
+        System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Petición DELETE /api/peliculas/{id} (Gerente/Jefe)\nDe: MovieController.java -> Hacia: MovieServiceImpl.java");
+        movieService.delete(requesterId, id);
+        return ResponseEntity.noContent().build();
     }
 }

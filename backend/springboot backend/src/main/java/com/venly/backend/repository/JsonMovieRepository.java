@@ -56,4 +56,18 @@ public class JsonMovieRepository implements MovieRepository {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Listado completo de películas\nDe: JsonMovieRepository.java -> Hacia: data/Base.json");
         return dataStore.getCollection(COLLECTION_KEY, MOVIE_LIST_TYPE);
     }
+
+    /**
+     * Viene desde MovieServiceImpl.java: adquiere el lock de JsonDataStore y elimina
+     * de forma atómica la película cuyo id coincida en la colección "Peliculas" de data/Base.json.
+     */
+    @Override
+    public boolean deleteById(Long id) {
+        System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Eliminación de película por id\nDe: JsonMovieRepository.java -> Hacia: data/Base.json");
+        if (id == null) {
+            return false;
+        }
+        return dataStore.updateCollection(COLLECTION_KEY, MOVIE_LIST_TYPE,
+                movies -> movies.removeIf(m -> Objects.equals(m.getId(), id)));
+    }
 }

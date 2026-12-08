@@ -1,5 +1,5 @@
 /** Estados posibles de un asiento dentro del mapa de la función. */
-export type SeatStatus = 'DISPONIBLE' | 'OCUPADO';
+export type SeatStatus = 'DISPONIBLE' | 'OCUPADO' | 'DESHABILITADO';
 
 /** Asiento individual identificado por su código, por ejemplo "A1". */
 export interface Seat {

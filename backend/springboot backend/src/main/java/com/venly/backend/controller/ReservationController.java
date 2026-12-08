@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -52,5 +53,17 @@ public class ReservationController {
                                                         @PathVariable Long id) {
         System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Petición GET /api/reservas/{id}\nDe: ReservationController.java -> Hacia: ReservationServiceImpl.java");
         return ResponseEntity.ok(reservationService.findById(requesterId, id));
+    }
+
+    /**
+     * DELETE /api/reservas/{id}: recibe la solicitud desde venlyService.ts (frontend) con la cabecera
+     * X-Perfil-Id, delega la validación de permisos y borrado en ReservationServiceImpl y responde 204 No Content.
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@RequestHeader(SESSION_HEADER) Long requesterId,
+                                       @PathVariable Long id) {
+        System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Petición DELETE /api/reservas/{id}\nDe: ReservationController.java -> Hacia: ReservationServiceImpl.java");
+        reservationService.delete(requesterId, id);
+        return ResponseEntity.noContent().build();
     }
 }

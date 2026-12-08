@@ -96,6 +96,20 @@ public class MovieServiceImpl implements MovieService {
         return roomRepository.findAll().stream().sorted(Comparator.comparing(Room::getId)).toList();
     }
 
+    /**
+     * Viene desde MovieController.java (DELETE /api/peliculas/{id}): verifica que el solicitante
+     * sea Staff (Gerente o Jefe) mediante RequesterResolver.java, comprueba que la película exista
+     * (404 si no) y delega en JsonMovieRepository.java para eliminarla de data/Base.json.
+     */
+    @Override
+    public void delete(Long requesterId, Long movieId) {
+        System.out.println("\n[VENLY TRACE - BACKEND] 🔵 Acción: Eliminación de película (Gerente/Jefe)\nDe: MovieServiceImpl.java -> Hacia: JsonMovieRepository.java");
+        requesterResolver.requireStaff(requesterId, "Solo un gerente o jefe puede eliminar películas");
+        findMovie(movieId);
+        movieRepository.deleteById(movieId);
+        System.out.println("\n[VENLY TRACE - BACKEND] 🟢 Acción: Eliminación de película\nDe: MovieServiceImpl.java -> Hacia: MovieController.java\nEstado: 204 (Sin Contenido - Película " + movieId + " eliminada)");
+    }
+
     private void validateOptionalRequester(Long requesterId) {
         if (requesterId != null) {
             requesterResolver.require(requesterId);

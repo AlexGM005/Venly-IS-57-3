@@ -1,9 +1,16 @@
 ﻿<script setup lang="ts">
+/**
+ * MovieDetailView.vue
+ * Muestra el detalle técnico de una película, acceso a selección de asientos y,
+ * para perfiles administrativos (Gerente/Jefe), edición y eliminación con confirmación.
+ * Toda comunicación pasa por venlyService.ts hacia MovieController.java.
+ */
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import ConfirmDeleteMovieModal from '@/components/ConfirmDeleteMovieModal.vue';
 import LoadingSpinner from '@/components/LoadingSpinner.vue';
 import { useSession } from '@/composables/useSession';
-import { parseApiError, getMovie, movieImageSrc } from '@/services/venlyService';
+import { parseApiError, getMovie, deleteMovie, movieImageSrc } from '@/services/venlyService';
 import type { Movie } from '@/types/movie';
 
 const props = defineProps<{ id: number }>();
@@ -13,12 +20,49 @@ const { isStaff } = useSession();
 const movie = ref<Movie | null>(null);
 const loading = ref(true);
 const error = ref('');
+const confirmOpen = ref(false);
+const deleting = ref(false);
+const deleteError = ref('');
 const imageSrc = computed(() => (movie.value ? movieImageSrc(movie.value) : null));
 
 function goToSeats() {
   console.log("\n[VENLY TRACE - FRONTEND] 🔵 Acción: Ir a la selección de asientos\nDe: MovieDetailView.vue -> Hacia: SeatSelectionView.vue");
   if (!movie.value) return;
   router.push({ name: 'seleccion-asientos', params: { id: movie.value.id } });
+}
+
+/** Abre el aviso de confirmación de Venly antes de eliminar la película actual. */
+function requestDelete() {
+  deleteError.value = '';
+  confirmOpen.value = true;
+}
+
+/** Cierra el aviso de confirmación sin eliminar la película. */
+function cancelDelete() {
+  if (deleting.value) return;
+  confirmOpen.value = false;
+  deleteError.value = '';
+}
+
+/** Envía la eliminación desde MovieDetailView.vue hacia venlyService.ts -> MovieController.java y vuelve al catálogo. */
+async function confirmDelete() {
+  if (!movie.value || deleting.value) return;
+  const target = movie.value;
+
+  console.log(`\n[VENLY TRACE - FRONTEND] 🔵 Acción: Eliminación de película #${target.id} (DELETE)\nDe: MovieDetailView.vue -> Hacia: venlyService.ts`);
+  deleting.value = true;
+  deleteError.value = '';
+  try {
+    await deleteMovie(target.id);
+    confirmOpen.value = false;
+    console.log(`\n[VENLY TRACE - FRONTEND] 🟢 Acción: Película #${target.id} eliminada\nDe: venlyService.ts -> Hacia: MovieDetailView.vue\nEstado: 204 (Sin Contenido - Redirigiendo a /peliculas)`);
+    await router.push({ name: 'peliculas' });
+  } catch (e) {
+    deleteError.value = parseApiError(e, 'No se pudo eliminar la película.').message;
+    console.log(`\n[VENLY TRACE - FRONTEND] 🔴 Acción: Error al eliminar película #${target.id}\nDe: venlyService.ts -> Hacia: MovieDetailView.vue\nEstado: Error - ${deleteError.value}`);
+  } finally {
+    deleting.value = false;
+  }
 }
 
 onMounted(async () => {
@@ -73,15 +117,32 @@ onMounted(async () => {
         <h2 class="mt-8 text-sm font-semibold uppercase tracking-wider text-venly-gold">Sinopsis</h2>
         <p class="mt-2 whitespace-pre-line leading-relaxed text-gray-300">{{ movie.sinopsis }}</p>
 
-        <div class="mt-auto pt-8">
+        <div class="mt-auto flex flex-wrap items-center gap-3 pt-8">
           <button v-if="!isStaff" type="button" class="venly-btn-primary" @click="goToSeats">🎟️ Comprar entradas</button>
-          <button v-else type="button" class="venly-btn-secondary" @click="goToSeats">Consultar asientos</button>
+          <template v-else>
+            <button type="button" class="venly-btn-secondary" @click="goToSeats">Consultar asientos</button>
+            <RouterLink :to="{ name: 'pelicula-editar', params: { id: movie.id } }" class="venly-btn-primary">✏️ Editar película</RouterLink>
+          </template>
         </div>
 
-        <div v-if="isStaff" class="mt-auto pt-8">
-          <RouterLink :to="{ name: 'pelicula-editar', params: { id: movie.id } }" class="venly-btn-primary">✏️ Editar película</RouterLink>
+        <div v-if="isStaff" class="mt-6 flex justify-end border-t border-venly-border/60 pt-4">
+          <button
+            type="button"
+            class="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-500/20"
+            @click="requestDelete"
+          >
+            🗑️ Eliminar película
+          </button>
         </div>
       </div>
     </article>
+
+    <ConfirmDeleteMovieModal
+      :movie="confirmOpen ? movie : null"
+      :deleting="deleting"
+      :error="deleteError"
+      @confirm="confirmDelete"
+      @cancel="cancelDelete"
+    />
   </section>
 </template>

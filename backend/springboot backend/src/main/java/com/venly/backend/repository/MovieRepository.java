@@ -23,4 +23,7 @@ public interface MovieRepository {
 
     // Devuelve todas las películas almacenadas.
     List<Movie> findAll();
+
+    // Elimina una película por su id; devuelve true si existía y fue eliminada.
+    boolean deleteById(Long id);
 }

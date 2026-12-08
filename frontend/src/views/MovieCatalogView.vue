@@ -1,10 +1,16 @@
 ﻿<script setup lang="ts">
+/**
+ * MovieCatalogView.vue
+ * Muestra la cartelera de películas; los perfiles administrativos (Gerente/Jefe)
+ * pueden añadir, editar y eliminar películas con confirmación mediante venlyService.ts.
+ */
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import ConfirmDeleteMovieModal from '@/components/ConfirmDeleteMovieModal.vue';
 import LoadingSpinner from '@/components/LoadingSpinner.vue';
 import MovieCard from '@/components/MovieCard.vue';
 import { useSession } from '@/composables/useSession';
-import { parseApiError, getMovies } from '@/services/venlyService';
+import { parseApiError, getMovies, deleteMovie } from '@/services/venlyService';
 import type { Movie } from '@/types/movie';
 import { normalizeText } from '@/utils/validators';
 
@@ -15,6 +21,9 @@ const movies = ref<Movie[]>([]);
 const loading = ref(true);
 const error = ref('');
 const search = ref('');
+const pendingDelete = ref<Movie | null>(null);
+const deleting = ref(false);
+const deleteError = ref('');
 
 const filtered = computed(() => {
   const term = normalizeText(search.value);
@@ -31,6 +40,40 @@ async function load() {
     error.value = parseApiError(e, 'No se pudo cargar la cartelera.').message;
   } finally {
     loading.value = false;
+  }
+}
+
+/** Abre el aviso de confirmación de Venly para la película seleccionada por el Staff. */
+function requestDelete(movie: Movie) {
+  deleteError.value = '';
+  pendingDelete.value = movie;
+}
+
+/** Cierra el aviso de confirmación sin eliminar la película. */
+function cancelDelete() {
+  if (deleting.value) return;
+  pendingDelete.value = null;
+  deleteError.value = '';
+}
+
+/** Envía la eliminación desde MovieCatalogView.vue hacia venlyService.ts -> MovieController.java. */
+async function confirmDelete() {
+  if (!pendingDelete.value || deleting.value) return;
+  const target = pendingDelete.value;
+
+  console.log(`\n[VENLY TRACE - FRONTEND] 🔵 Acción: Eliminación de película #${target.id} (DELETE)\nDe: MovieCatalogView.vue -> Hacia: venlyService.ts`);
+  deleting.value = true;
+  deleteError.value = '';
+  try {
+    await deleteMovie(target.id);
+    movies.value = movies.value.filter((m) => m.id !== target.id);
+    pendingDelete.value = null;
+    console.log(`\n[VENLY TRACE - FRONTEND] 🟢 Acción: Película #${target.id} eliminada\nDe: venlyService.ts -> Hacia: MovieCatalogView.vue\nEstado: 204 (Sin Contenido)`);
+  } catch (e) {
+    deleteError.value = parseApiError(e, 'No se pudo eliminar la película.').message;
+    console.log(`\n[VENLY TRACE - FRONTEND] 🔴 Acción: Error al eliminar película #${target.id}\nDe: venlyService.ts -> Hacia: MovieCatalogView.vue\nEstado: Error - ${deleteError.value}`);
+  } finally {
+    deleting.value = false;
   }
 }
 
@@ -76,7 +119,16 @@ onMounted(load);
         :editable="isStaff"
         @open="(id) => router.push({ name: 'pelicula-detalle', params: { id } })"
         @edit="(id) => router.push({ name: 'pelicula-editar', params: { id } })"
+        @delete="requestDelete"
       />
     </div>
+
+    <ConfirmDeleteMovieModal
+      :movie="pendingDelete"
+      :deleting="deleting"
+      :error="deleteError"
+      @confirm="confirmDelete"
+      @cancel="cancelDelete"
+    />
   </section>
 </template>
