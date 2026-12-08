@@ -157,5 +157,21 @@
     "tarjetaUltimos4" : "4242",
     "estado" : "CONFIRMADA",
     "fechaCreacion" : "2026-11-22T19:52:14.389745400"
+  }, {
+    "id" : 4,
+    "codigo" : "VEN-N1B7BSW1",
+    "perfilId" : 9,
+    "peliculaId" : 1,
+    "peliculaTitulo" : "Spiderman Brand New Day",
+    "salaNombre" : "Sala 1",
+    "horario" : "10:00 - 00:25",
+    "asientos" : [ "C4" ],
+    "cantidad" : 1,
+    "precioUnitario" : 8.0,
+    "total" : 8.0,
+    "metodoPago" : "TARJETA_SIMULADA",
+    "tarjetaUltimos4" : "4242",
+    "estado" : "CONFIRMADA",
+    "fechaCreacion" : "2026-12-08T12:37:55.823163500"
   } ]
 }

@@ -23,17 +23,19 @@ const confirmOpen = ref(false);
 const deleting = ref(false);
 const deleteError = ref('');
 
+/** Genera el código QR en texto legible con el código, película, sala, horario, asientos y total de la reserva. */
 async function generateQr(res: Reservation) {
-  const payload = JSON.stringify({
-    id: res.id,
-    codigo: res.codigo,
-    perfilId: res.perfilId,
-    pelicula: res.peliculaTitulo,
-    sala: res.salaNombre,
-    horario: res.horario,
-    asientos: res.asientos,
-    total: res.total,
-  });
+  const payload = [
+    'VENLY - Comprobante de Reserva',
+    `Código: ${res.codigo}`,
+    `Reserva #: ${res.id}`,
+    `Película: ${res.peliculaTitulo}`,
+    `Sala: ${res.salaNombre}`,
+    `Horario: ${res.horario}`,
+    `Asientos: ${res.asientos.join(', ')}`,
+    `Total: ${formatMoney(res.total)}`,
+    `Estado: ${res.estado}`,
+  ].join('\n');
   qrDataUrl.value = await QRCode.toDataURL(payload, {
     width: 180,
     margin: 1,
