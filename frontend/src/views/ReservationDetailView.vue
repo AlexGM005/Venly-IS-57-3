@@ -27,9 +27,9 @@ const deleteError = ref('');
 async function generateQr(res: Reservation) {
   const payload = [
     'VENLY - Comprobante de Reserva',
-    `Código: ${res.codigo}`,
+    `Codigo: ${res.codigo}`,
     `Reserva #: ${res.id}`,
-    `Película: ${res.peliculaTitulo}`,
+    `Pelicula: ${res.peliculaTitulo}`,
     `Sala: ${res.salaNombre}`,
     `Horario: ${res.horario}`,
     `Asientos: ${res.asientos.join(', ')}`,
